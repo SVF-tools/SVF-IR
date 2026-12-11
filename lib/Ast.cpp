@@ -50,4 +50,21 @@ bool operator==(const Type &x, const Type &y) {
 
 bool operator!=(const Type &x, const Type &y) { return !(x == y); }
 
+std::vector<Id> valIds(const Val &val) {
+    std::vector<Id> ids;
+
+    if (is<Id>(val)) { ids.push_back(get<Id>(val)); }
+    else {
+        insist(is<TypedConstant>(val));
+        const Constant &c = get<TypedConstant>(val).constant;
+        if (is<SeqConstant>(c)) {
+            for (const Val &sv : get<SeqConstant>(c).vals) {
+                if (is<Id>(sv)) { ids.push_back(get<Id>(sv)); }
+            }
+        }
+    }
+
+    return ids;
+}
+
 }  // namespace SVFIR

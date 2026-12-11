@@ -2,6 +2,7 @@
 #include <optional>
 
 #include "SVFIR/Ast.h"
+#include "SVFIR/AstHelpers.h"
 #include "SVFIR/Statements.h"
 #include "SVFIR/Variant.h"
 
@@ -98,17 +99,7 @@ std::vector<Val> operands(const Statement &s) {
 std::vector<Id> usedVars(const Statement &s) {
     std::vector<Id> ids;
     for (const Val &val : operands(s)) {
-        if (is<Id>(val)) { ids.push_back(get<Id>(val)); }
-        else {
-            insist(is<TypedConstant>(val));
-            const Constant &c = get<TypedConstant>(val).constant;
-            if (is<SeqConstant>(c)) {
-                const SeqConstant &seq = get<SeqConstant>(c);
-                for (const Val &sv : seq.vals) {
-                    if (is<Id>(sv)) { ids.push_back(get<Id>(sv)); }
-                }
-            }
-        }
+        for (const Id &id : valIds(val)) { ids.push_back(id); }
     }
     return ids;
 }

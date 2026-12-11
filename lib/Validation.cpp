@@ -433,24 +433,9 @@ std::optional<Err> checkUndeclaredGlobals(const Program &p) {
 
     for (const GlobalVar &gv : p.globalVars) {
         if (!gv.isOpaque()) {
-            if (is<Id>(gv.val.value())) {
-                const Id &vi = get<Id>(gv.val.value());
-                // Global-ness encoded in grammar.
-                if (!globals.count(vi.name)) {
-                    return err(vi.name, span(vi));
-                }
-            } else {
-                insist(is<TypedConstant>(gv.val.value()));
-                const Constant &c = get<TypedConstant>(gv.val.value()).constant;
-                if (is<SeqConstant>(c)) {
-                    for (const Val &sv : get<SeqConstant>(c).vals) {
-                        if (is<Id>(sv)) {
-                            const Id &svi = get<Id>(sv);
-                            if (!globals.count(svi.name)) {
-                                return err(svi.name, span(svi));
-                            }
-                        }
-                    }
+            for (const Id &id : valIds(gv.val.value())) {
+                if (!globals.count(id.name)) {
+                    return err(id.name, span(id));
                 }
             }
         }
