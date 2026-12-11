@@ -99,7 +99,7 @@ std::optional<Err> checkConstantTypes(const Program &p) {
         if (!fn.isOpaque()) {
             for (const BasicBlock &bb : fn.body.value()) {
                 for (const Statement &s : bb.stmts) {
-                    const std::vector<Val> &uvs = usedVals(s);
+                    const std::vector<Val> &uvs = operands(s);
                     for (const Val &uv : uvs) {
                         if (is<TypedConstant>(uv)) {
                             const std::optional<Err> &ce =
@@ -155,7 +155,7 @@ public:
     // These operator() are public for std::visit.
 
     std::optional<Err> operator()(const PhiStmt &phi) {
-        const std::vector<Val> &vs = usedVals(phi);
+        const std::vector<Val> &vs = operands(phi);
         std::vector<Type> vts;
         for (const Val &v : vs) { vts.push_back(valType(v)); }
         if (

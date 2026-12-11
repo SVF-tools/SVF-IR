@@ -624,6 +624,33 @@ void testCheckUndeclaredGlobals(void) {
     TEST(is<Err>(tae3));
     TEST(get<Err>(tae3) == ee3);
 
+    const Program &p4 = INSIST_PARSE(R"(
+        (preamble (version 0.0) (source test))
+        (variables (@foo ((agg 1) (seq @bar))))
+        (functions)
+    )");
+    const Err &ee4 = undecErr("@bar", Span(Loc(3, 40), Loc(3, 44)));
+    const std::optional<Err> &ae4 = checkUndeclaredGlobals(p4);
+    TEST(ae4.has_value());
+    TEST(ae4.value() == ee4);
+    const Result<TypedProgram> &tae4 = typeProgram(p4);
+    TEST(is<Err>(tae4));
+    TEST(get<Err>(tae4) == ee4);
+
+    const Program &p5 = INSIST_PARSE(R"(
+        (preamble (version 0.0) (source test))
+        (variables)
+        (functions
+          (@f ptr () ((!1 ((store ((agg 1) (seq @g)) null) (ret @f))))))
+    )");
+    const Err &ee5 = undecErr("@g", Span(Loc(5, 49), Loc(5, 51)));
+    const std::optional<Err> &ae5 = checkUndeclaredGlobals(p5);
+    TEST(ae5.has_value());
+    TEST(ae5.value() == ee5);
+    const Result<TypedProgram> &tae5 = typeProgram(p5);
+    TEST(is<Err>(tae5));
+    TEST(get<Err>(tae5) == ee5);
+
     // TODO: correct programs.
 }
 
@@ -1023,6 +1050,25 @@ void testCheckLocalDefBeforeUse(void) {
     TEST(!ae9.has_value());
     const Result<TypedProgram> &tae9 = typeProgram(p9);
     TEST(!is<Err>(tae9));
+
+    const Program &p10 = INSIST_PARSE(R"(
+        (preamble (version 0.0) (source test))
+        (variables)
+        (functions (
+          @f void () (
+            (!1 ((store ((agg 2) (seq (i8 1) %y)) null) (ret void))))))
+    )");
+    const Err &ee10 = useErr(
+        "%y",
+        "(store ((agg 2) (seq (i8 1) %y)) null)",
+        Span(Loc(6, 46), Loc(6, 48))
+    );
+    const std::optional<Err> &ae10 = checkLocalDefBeforeUse(p10);
+    TEST(ae10.has_value());
+    TEST(ae10.value() == ee10);
+    const Result<TypedProgram> &tae10 = typeProgram(p10);
+    TEST(is<Err>(tae10));
+    TEST(get<Err>(tae10) == ee10);
 
     // TODO: correct programs.
 }

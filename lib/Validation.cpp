@@ -190,7 +190,7 @@ std::optional<Err> _checkLocalDefBeforeUse(
         for (Index si = 0; si < bb.stmts.size(); ++si) {
             const Statement &s = bb.stmts[si];
             const StmtLoc &sl = StmtLoc(bbi, si);
-            const std::vector<Id> &uses = directlyUsedVars(s);
+            const std::vector<Id> &uses = usedVars(s);
 
             if (!is<PhiStmt>(s)) {
                 for (const Id &u : uses) {
@@ -423,6 +423,10 @@ std::optional<Err> checkLocalDefBeforeUse(const Program &p) {
 }
 
 std::optional<Err> checkUndeclaredGlobals(const Program &p) {
+    static const auto err = [](const Name &name, const Span &span) {
+        return Err("Global '" + name + "' undeclared.", span);
+    };
+
     std::unordered_set<Name> globals;
     for (const GlobalVar &gv : p.globalVars) { globals.insert(gv.id.name); }
     for (const Function &fn : p.functions) { globals.insert(fn.id.name); }
@@ -432,10 +436,21 @@ std::optional<Err> checkUndeclaredGlobals(const Program &p) {
             if (is<Id>(gv.val.value())) {
                 const Id &vi = get<Id>(gv.val.value());
                 // Global-ness encoded in grammar.
-                if (globals.find(vi.name) == globals.cend()) {
-                    return Err(
-                        "Global '" + vi.name + "' undeclared.", span(vi)
-                    );
+                if (!globals.count(vi.name)) {
+                    return err(vi.name, span(vi));
+                }
+            } else {
+                insist(is<TypedConstant>(gv.val.value()));
+                const Constant &c = get<TypedConstant>(gv.val.value()).constant;
+                if (is<SeqConstant>(c)) {
+                    for (const Val &sv : get<SeqConstant>(c).vals) {
+                        if (is<Id>(sv)) {
+                            const Id &svi = get<Id>(sv);
+                            if (!globals.count(svi.name)) {
+                                return err(svi.name, span(svi));
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -445,14 +460,12 @@ std::optional<Err> checkUndeclaredGlobals(const Program &p) {
         if (!fn.isOpaque()) {
             for (const BasicBlock &bb : fn.body.value()) {
                 for (const Statement &s : bb.stmts) {
-                    for (const Id &u : directlyUsedVars(s)) {
+                    for (const Id &u : usedVars(s)) {
                         if (
                             u.isGlobal() &&
                             globals.find(u.name) == globals.cend()
                         ) {
-                            return Err(
-                                "Global '" + u.name + "' undeclared.", span(u)
-                            );
+                            return err(u.name, span(u));
                         }
                     }
                 }

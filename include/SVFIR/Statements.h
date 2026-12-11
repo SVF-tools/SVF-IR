@@ -11,16 +11,17 @@ namespace SVFIR {
 /// (add %x %y (i32 2)) introduces %x.
 std::optional<Id> introducedVar(const Statement &);
 
-/// Returns the variables, if any, used directly by a statement. This excludes
+/// Returns the variables, if any, used by a statement. This includes
 /// variables referred to in seq constants. Defined variables are not considered
 /// used. For example, (add %x %y (i32 2)) uses %y.
-std::vector<Id> directlyUsedVars(const Statement &);
+std::vector<Id> usedVars(const Statement &);
 
 /// Returns the values (variables, typed constants), if any, used by a
 /// statement. Defined variables are not considered used. For example,
 /// (add %x %y (i32 2)) uses %y and (i32 2).
 /// NOTE: integers where IVal occurs and nulls where PVal occurs are ignored.
-std::vector<Val> usedVals(const Statement &);
+/// NOTE: does not recurse into seq constants to e.g. pull out individual Ids.
+std::vector<Val> operands(const Statement &);
 
 /// Return the blocks referred to by a statement, if any. For example,
 /// (phi %foo ((%x !1) (%y !x))) uses !1 and !x.

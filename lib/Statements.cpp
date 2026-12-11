@@ -50,7 +50,7 @@ std::optional<Id> introducedVar(const Statement &s) {
     return id;
 }
 
-std::vector<Val> usedVals(const Statement &s) {
+std::vector<Val> operands(const Statement &s) {
     std::vector<Val> vals;
     if (is<PhiStmt>(s)) {
         for (const PhiStmt::Arg &arg : get<PhiStmt>(s).args) {
@@ -95,11 +95,20 @@ std::vector<Val> usedVals(const Statement &s) {
     return vals;
 }
 
-std::vector<Id> directlyUsedVars(const Statement &s) {
+std::vector<Id> usedVars(const Statement &s) {
     std::vector<Id> ids;
-    for (const Val &val : usedVals(s)) {
-        // Vectors small enough for performance to be a non-issue.
+    for (const Val &val : operands(s)) {
         if (is<Id>(val)) { ids.push_back(get<Id>(val)); }
+        else {
+            insist(is<TypedConstant>(val));
+            const Constant &c = get<TypedConstant>(val).constant;
+            if (is<SeqConstant>(c)) {
+                const SeqConstant &seq = get<SeqConstant>(c);
+                for (const Val &sv : seq.vals) {
+                    if (is<Id>(sv)) { ids.push_back(get<Id>(sv)); }
+                }
+            }
+        }
     }
     return ids;
 }
