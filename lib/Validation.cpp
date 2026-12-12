@@ -406,6 +406,23 @@ std::optional<Err> checkPhiStmtArgs(const Program &p) {
 }
 
 std::optional<Err> checkLocalDefBeforeUse(const Program &p) {
+    for (const GlobalVar &gv : p.globalVars) {
+        if (!gv.isOpaque()) {
+            for (const Val &v : valIds(gv.val.value())) {
+                if (is<Id>(v)) {
+                    const Id &id = get<Id>(v);
+                    if (id.isLocal()) {
+                        return Err(
+                            "Local variable '" + id.name + "' used in "
+                            "definition of global variable.",
+                            span(id)
+                        );
+                    }
+                }
+            }
+        }
+    }
+
     for (const Function &fn : p.functions) {
         if (!fn.isOpaque()) {
             std::unordered_set<Name> params;

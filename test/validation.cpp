@@ -908,6 +908,15 @@ void testCheckLocalDefBeforeUse(void) {
         );
     };
 
+    static const auto globalErr =
+    [](const std::string &name, const Span &span) {
+        return Err(
+            "Local variable '" + name + "' used in "
+            "definition of global variable.",
+            span
+        );
+    };
+
     const Program &p1 = INSIST_PARSE(R"(
         (preamble (version 0.0) (source test))
         (variables)
@@ -1069,6 +1078,19 @@ void testCheckLocalDefBeforeUse(void) {
     const Result<TypedProgram> &tae10 = typeProgram(p10);
     TEST(is<Err>(tae10));
     TEST(get<Err>(tae10) == ee10);
+
+    const Program &p11 = INSIST_PARSE(R"(
+        (preamble (version 0.0) (source test))
+        (variables (@a ((agg 2) (seq @a %x))))
+        (functions (@f void () ((!1 ((not %x (i32 2)) (ret void))))))
+    )");
+    const Err &ee11 = globalErr("%x", Span(Loc(3, 41), Loc(3, 43)));
+    const std::optional<Err> &ae11 = checkLocalDefBeforeUse(p11);
+    TEST(ae11.has_value());
+    TEST(ae11.value() == ee11);
+    const Result<TypedProgram> &tae11 = typeProgram(p11);
+    TEST(is<Err>(tae11));
+    TEST(get<Err>(tae11) == ee11);
 
     // TODO: correct programs.
 }

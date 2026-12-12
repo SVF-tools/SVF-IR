@@ -662,9 +662,9 @@ Result<TypedProgram> TypedProgram::typeProgram(const Program &p) {
             checkUndeclaredBlocks,
             checkEntryPredecessors,
             checkDuplicateVars,
-            checkUndeclaredGlobals,
             checkPhiStmtArgs,
-            checkLocalDefBeforeUse
+            checkLocalDefBeforeUse,
+            checkUndeclaredGlobals
         }
     );
     if (ae.has_value()) { return ae.value(); }

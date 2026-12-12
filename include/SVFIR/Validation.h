@@ -83,11 +83,12 @@ std::optional<Err> checkPhiStmtArgs(const Program &);
 /// DEPS: checkPhiStmtArgs, checkUndeclaredBlocks, checkDuplicateBlocks,
 ///       checkDuplicateVars
 /// Raises an error if any local variable is used before being appropriately
-/// defined. Our programs must be in SSA form, so this means:
+/// defined. Our programs must be in SSA form. This comes to:
 ///  * For non-phi statements, any use of a local variable must be dominated by
 ///    the definition of said variable.
 ///  * For phi statements, given an argument like (%var, !pred), the definition
 ///    of %var must dominate !pred.
+///  * Local variables not being used in definitions of global variables.
 /// Dependencies allow us to assume we will not come across two definitions of
 /// the same variable, phi statements arguments refer to predecessors validly.
 ////////////////////////////////////////////////////////////////////////////////
@@ -95,7 +96,7 @@ std::optional<Err> checkLocalDefBeforeUse(const Program &);
 
 ////////////////////////////////////////////////////////////////////////////////
 /// PASS: checkUndeclaredGlobals
-/// DEPS: --
+/// DEPS: checkLocalDefBeforeUse
 /// Raises an error if any global variable is used without being declared.
 ////////////////////////////////////////////////////////////////////////////////
 std::optional<Err> checkUndeclaredGlobals(const Program &);
