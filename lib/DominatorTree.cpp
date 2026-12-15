@@ -172,11 +172,11 @@ std::vector<Index> calculateIDoms(
 /// Construct cfg's dominator tree, returns the root.
 DominatorTree::Node build(
     const ControlFlowGraph &cfg,
+    const std::vector<Index> &idoms,
     const CFGInterpreter &ci
 ) {
     insist(!cfg.nodes.empty());
 
-    const std::vector<Index> &idoms = calculateIDoms(cfg, ci);
     std::vector<std::vector<Index>> childrenIndices(idoms.size());
     for (Index i = 0; i < idoms.size(); ++i) {
         if (idoms[i] != NO_INDEX) {
@@ -243,7 +243,8 @@ namespace SVFIR {
 DominatorTree::DominatorTree(const ControlFlowGraph &cfg, const Kind kind)
 :
     kind(kind),
-    root(build(cfg, CFGInterpreter(kind))),
+    idoms(calculateIDoms(cfg, CFGInterpreter(kind))),
+    root(build(cfg, idoms, CFGInterpreter(kind))),
     unreachables(unreachableNodes(cfg, CFGInterpreter(kind))),
     tour(mkTour())
 {
@@ -262,6 +263,14 @@ bool DominatorTree::dominates(const Index x, const Index y) const {
     return
         tour.arrival[x] < tour.arrival[y] &&
         tour.withdrawal[x] > tour.withdrawal[y];
+}
+
+std::optional<Index> DominatorTree::idom(const Index i) const {
+    insist(i < idoms.size());
+    const Index idom = idoms[i];
+    if (idom == NO_INDEX) { return std::nullopt; }
+    else { return idom; }
+    unreachable();
 }
 
 DominatorTree::Tour DominatorTree::mkTour(void) const {

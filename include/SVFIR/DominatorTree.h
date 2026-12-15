@@ -24,6 +24,9 @@ namespace SVFIR {
 /// true for the post-dominator tree except:
 /// 1) replace the term 'dominate' with 'post-dominate', and
 /// 2) the root/entry is the unique exit of the CFG the tree is built from.
+///
+/// TODO: we may want to reconsider the representation to be a vector of nodes
+/// (like the CFG) to allow for backlinks.
 class DominatorTree {
 public:
     enum class Kind { DOM, POSTDOM };
@@ -63,10 +66,18 @@ private:
         ) : arrival(arrival), withdrawal(withdrawal) { }
     };
 
+/// Beware traveller! The declaration order of members matters (see
+/// constructor implementation and C++'s order of initialisation).
 public:
     // Dominator tree vs post-dominator tree.
     const Kind kind;
 
+private:
+    /// Maps a basic block node to its immediate dominator or NO_INDEX if
+    /// it does not have one.
+    const std::vector<Index> idoms;
+
+public:
     /// The root node, which corresponds to the entry of the CFG it was
     /// constructed from.
     const Node root;
@@ -92,6 +103,10 @@ public:
 
     /// Whether x dominates y, appropriate to kind.
     bool dominates(const Index x, const Index y) const;
+
+    /// Immediate dominator of basic block, if it has one. Given Index must
+    /// be valid.
+    std::optional<Index> idom(const Index) const;
 
     std::string toString(void) const;
 

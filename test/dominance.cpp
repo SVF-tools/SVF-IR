@@ -60,6 +60,14 @@ void testDominance1(void) {
     TEST(dt.root == et);
     TEST(dt.unreachables.empty());
 
+    TEST(!dt.idom(0).has_value());
+    TEST(dt.idom(1).has_value());
+    TEST(dt.idom(1).value() == 0);
+    TEST(dt.idom(2).has_value());
+    TEST(dt.idom(2).value() == 1);
+    TEST(dt.idom(3).has_value());
+    TEST(dt.idom(3).value() == 2);
+
     TEST(dt.dominates(0, 1));
     TEST(dt.dominates(0, 2));
     TEST(dt.dominates(0, 3));
@@ -99,6 +107,16 @@ void testDominance2(void) {
 
     TEST(dt.root == et);
     TEST(dt.unreachables.empty());
+
+    TEST(!dt.idom(0).has_value());
+    TEST(dt.idom(1).has_value());
+    TEST(dt.idom(1).value() == 0);
+    TEST(dt.idom(2).has_value());
+    TEST(dt.idom(2).value() == 0);
+    TEST(dt.idom(3).has_value());
+    TEST(dt.idom(3).value() == 2);
+    TEST(dt.idom(4).has_value());
+    TEST(dt.idom(4).value() == 2);
 
     TEST(dt.dominates(0, 1));
     TEST(dt.dominates(0, 2));
@@ -141,6 +159,10 @@ void testDominance3(void) {
     static const std::vector<Node> &eu = {y, z};
     TEST(dt.unreachables == eu);
 
+    TEST(!dt.idom(0).has_value());
+    TEST(!dt.idom(1).has_value());
+    TEST(!dt.idom(2).has_value());
+
     TEST(!dt.dominates(0, 0));
     TEST(!dt.dominates(0, 1));
     TEST(!dt.dominates(0, 2));
@@ -177,6 +199,12 @@ void testDominance4(void) {
     TEST(dt.root == w);
     static const std::vector<Node> &eu = {x, z};
     TEST(dt.unreachables == eu);
+
+    TEST(!dt.idom(0).has_value());
+    TEST(!dt.idom(1).has_value());
+    TEST(dt.idom(2).has_value());
+    TEST(dt.idom(2).value() == 0);
+    TEST(!dt.idom(3).has_value());
 
     TEST(dt.dominates(0, 2));
 
