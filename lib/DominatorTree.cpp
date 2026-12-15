@@ -33,9 +33,9 @@ struct CFGInterpreter {
     { insist(kind == Kind::DOM || kind == Kind::POSTDOM); }
 
     /// "Incoming" edges of a node.
-    std::function<const std::vector<Index> &(const CFGNode &)> inEdges;
+    const std::function<const std::vector<Index> &(const CFGNode &)> inEdges;
     /// "Outgoing" edges of a node.
-    std::function<const std::vector<Index> &(const CFGNode &)> outEdges;
+    const std::function<const std::vector<Index> &(const CFGNode &)> outEdges;
     /// Entry node to the CFG.
     const std::function<Index(const ControlFlowGraph &)> entry;
 
