@@ -8,6 +8,9 @@ namespace SVFIR {
 /// added benefit of being able to use vectors instead of maps).
 using Index = size_t;
 
+/// A nil value where we don't want std::optional for performance reasons.
+static const Index NO_INDEX = Index(-1);
+
 }  // namespace SVFIR
 
 #endif  // INDEX_H

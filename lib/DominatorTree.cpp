@@ -5,13 +5,12 @@
 #include "SVFIR/Ast.h"
 #include "SVFIR/Contracts.h"
 #include "SVFIR/DominatorTree.h"
+#include "SVFIR/Index.h"
 
 namespace {
 
 using namespace SVFIR;
 using Node = DominatorTree::Node;
-
-static const size_t NO_DOM = size_t(-1);
 
 /// This structure contains means to interpret the CFG appropriately for
 /// calculating a dominator or post-dominator tree. This must be used when
@@ -106,7 +105,7 @@ std::vector<Index> calculateIDoms(
     insist(id2po.size() == po2id.size());
 
     // Indices are POs too.
-    std::vector<Index> podoms(po2id.size(), NO_DOM);
+    std::vector<Index> podoms(po2id.size(), NO_INDEX);
     const Index poentry = id2po[ci.entry(cfg)];
     podoms[poentry] = poentry;
 
@@ -129,24 +128,24 @@ std::vector<Index> calculateIDoms(
             const std::vector<Index> &preds = ci.inEdges(bn);
 
             // Pick a processed/calculated predecessor.
-            Index newIDom = NO_DOM;
-            Index pickedPred = NO_DOM;
+            Index newIDom = NO_INDEX;
+            Index pickedPred = NO_INDEX;
             for (const Index pred : preds) {
                 const Index popred = id2po[pred];
-                if (podoms[popred] != NO_DOM) {
+                if (podoms[popred] != NO_INDEX) {
                     pickedPred = pred;
                     newIDom = popred;
                     break;
                 }
             }
             // b must have incoming edge because it is reachable (in po2id).
-            insist(newIDom != NO_DOM && pickedPred != NO_DOM);
+            insist(newIDom != NO_INDEX && pickedPred != NO_INDEX);
 
             for (const Index pred : preds) {
                 // We are looking at all predecessors except the one we picked.
                 if (pickedPred != pred) {
                     const Index p = id2po[pred];
-                    if (podoms[p] != NO_DOM) { newIDom = intersect(p, newIDom); }
+                    if (podoms[p] != NO_INDEX) { newIDom = intersect(p, newIDom); }
                 }
             }
 
@@ -158,14 +157,14 @@ std::vector<Index> calculateIDoms(
     }
 
     // Back from the post-order labelling to the real labels.
-    // The unreachable nodes have NO_DOM.
-    std::vector<Index> doms(cfg.nodes.size(), NO_DOM);
+    // The unreachable nodes have NO_INDEX.
+    std::vector<Index> doms(cfg.nodes.size(), NO_INDEX);
     for (Index i = 0; i < podoms.size(); ++i) {
         doms[po2id[i]] = po2id[podoms[i]];
     }
 
     // Nothing dominates the entry node.
-    doms[ci.entry(cfg)] = NO_DOM;
+    doms[ci.entry(cfg)] = NO_INDEX;
 
     return doms;
 }
@@ -180,7 +179,7 @@ DominatorTree::Node build(
     const std::vector<Index> &idoms = calculateIDoms(cfg, ci);
     std::vector<std::vector<Index>> childrenIndices(idoms.size());
     for (Index i = 0; i < idoms.size(); ++i) {
-        if (idoms[i] != NO_DOM) {
+        if (idoms[i] != NO_INDEX) {
             // Read as: idoms[i] dominates i, so idoms[i] is parent to i.
             childrenIndices[idoms[i]].push_back(i);
         }
