@@ -80,3 +80,5 @@ called are deemed to have passed. The pattern is to define these tests in a
 * Serialised/binary format.
 * LLVM->SVFIR translator.
 * SVFIR->SVF translator (SVF repo).
+* Loops
+* Maybe put dominance and loops as CFG fields?
