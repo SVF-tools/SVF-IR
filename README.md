@@ -82,3 +82,4 @@ called are deemed to have passed. The pattern is to define these tests in a
 * SVFIR->SVF translator (SVF repo).
 * Loops
 * Maybe put dominance and loops as CFG fields?
+* Redesign metadata
