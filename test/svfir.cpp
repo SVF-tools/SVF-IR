@@ -4,9 +4,6 @@
 #include "SVFIR/Pretty.h"
 #include "SVFIR/Variant.h"
 
-#include "SVFIR/ControlFlowGraph.h"
-#include "SVFIR/DominatorTree.h"
-
 #include "test.h"
 
 using namespace SVFIR;

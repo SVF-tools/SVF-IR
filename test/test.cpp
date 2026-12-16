@@ -80,6 +80,7 @@ int main(void) {
             testDominance2,
             testDominance3,
             testDominance4,
+            testDominance5,
             testPostDominance1,
             testPostDominance2,
             testPostDominance3

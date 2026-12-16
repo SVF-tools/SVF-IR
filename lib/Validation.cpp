@@ -10,7 +10,7 @@
 #include "SVFIR/AstHelpers.h"
 #include "SVFIR/Contracts.h"
 #include "SVFIR/ControlFlowGraph.h"
-#include "SVFIR/DominatorTree.h"
+#include "SVFIR/Dominance.h"
 #include "SVFIR/Err.h"
 #include "SVFIR/Index.h"
 #include "SVFIR/Pretty.h"
@@ -153,7 +153,7 @@ struct StmtLoc final {
     StmtLoc(const Index block, const Index stmt) : block(block), stmt(stmt) { }
 
     /// Does sl occur, strictly, after this location?
-    bool after(const DominatorTree &dt, const StmtLoc &sl) const {
+    bool after(const Dominance &dt, const StmtLoc &sl) const {
         if (this->block == sl.block) { return this->stmt > sl.stmt; }
         else { return dt.dominates(sl.block, this->block); }
         unreachable();
@@ -183,7 +183,7 @@ std::optional<Err> _checkLocalDefBeforeUse(
 ) {
     const std::unordered_map<Name, StmtLoc> &defs = _localDefSites(bbs);
     const ControlFlowGraph &cfg = ControlFlowGraph(bbs);
-    const DominatorTree &dt = DominatorTree(cfg, DominatorTree::Kind::DOM);
+    const Dominance &dt = Dominance(cfg, Dominance::Kind::DOM);
 
     for (Index bbi = 0; bbi < bbs.size(); ++bbi) {
         const BasicBlock &bb = bbs[bbi];
