@@ -182,9 +182,6 @@ struct TypedConstant final {
 /// <pval>
 using PVal = std::variant<Id, NullConstant>;
 
-/// <ival>
-using IVal = std::variant<Id, IntConstant>;
-
 /// Version number for SVFIR.
 class Version {
     const uint16_t minor;
@@ -472,14 +469,14 @@ struct LoadStmt final {
 struct FieldStmt final {
     const Id id;
     const PVal src;
-    const IVal index;
+    const Val index;
     const MaybeMetadata md;
     const Span span;
 
     FieldStmt(
         const Id &id,
         const PVal &src,
-        const IVal &index,
+        const Val &index,
         const MaybeMetadata &md,
         const Span &span
     ) : span(span), id(id), src(src), index(index), md(md) { }
@@ -578,13 +575,13 @@ struct UnaryOpStmt final {
 /// <misc-inst> (1)
 struct VarargStmt final {
     const TypedId tid;
-    const IVal index;
+    const Val index;
     const MaybeMetadata md;
     const Span span;
 
     VarargStmt(
         const TypedId &tid,
-        const IVal &index,
+        const Val &index,
         const MaybeMetadata &md,
         const Span &span
     )
@@ -647,7 +644,7 @@ using AnyNode = std::variant<
     PhiStmt, CallStmt, BrStmt, BrifStmt, RetStmt, AllocStmt, StoreStmt,
     LoadStmt, FieldStmt, BitCastStmt, ConvertStmt,
     BinaryOpStmt, UnaryOpStmt, BlackholeStmt, BasicBlock,
-    Type, Constant, Val, PVal, IVal, Statement
+    Type, Constant, Val, PVal, Statement
 >;
 
 }  // namespace SVFIR

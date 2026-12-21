@@ -83,3 +83,4 @@ called are deemed to have passed. The pattern is to define these tests in a
 * Loops
 * Maybe put dominance and loops as CFG fields?
 * Redesign metadata
+* Check constants are within range, including ivals.

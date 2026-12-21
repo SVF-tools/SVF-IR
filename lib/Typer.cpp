@@ -549,19 +549,17 @@ private:
     /// containing statement and what is a description of what iv represents.
     /// Both are used for error messages.
     std::optional<Err> checkIVal(
-        const IVal &iv,
+        const Val &iv,
         const Statement &s,
         const std::string &what
     ) {
-        if (is<Id>(iv)) {
-            const Type &t = valType(get<Id>(iv));
-            if (!is<PtrType>(t)) {
-                return Err(
-                    "Expected " + what + " to be of pointer type, not a '" +
-                    pretty(t) + "' in '" + pretty(s) + "'.",
-                    span(iv)
-                );
-            }
+        const Type &t = valType(iv);
+        if (!is<IntType>(t)) {
+            return Err(
+                "Expected " + what + " to be of integer type, not a '" +
+                pretty(t) + "' in '" + pretty(s) + "'.",
+                span(iv)
+            );
         }
 
         return std::nullopt;
