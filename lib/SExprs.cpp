@@ -1,0 +1,216 @@
+#include "SVFIR/Contracts.h"
+#include "SVFIR/Err.h"
+#include "SVFIR/InputStream.h"
+#include "SVFIR/SExprs.h"
+#include "SVFIR/Variant.h"
+
+namespace {
+
+using namespace SVFIR;
+using namespace SVFIR::SExprs;
+
+const char COMMENT = ';';
+const char QUOTE = '"';
+const char LPAREN = '(';
+const char RPAREN = ')';
+const char NEWLINE = '\n';
+
+/// Does stream point to '""'.
+bool atDoubleQuote(InputStream &stream) {
+    const std::vector<char> &next2 = stream.peekn(2);
+    return next2.size() == 2 && next2[0] == QUOTE && next2[1] == QUOTE;
+}
+
+/// Is c a special character or whitespace?
+bool isDelimiter(const char c) {
+    return (
+        c == COMMENT ||
+        c == QUOTE ||
+        c == LPAREN ||
+        c == RPAREN ||
+        std::isspace(c)
+    );
+}
+
+/// Make stream point to the next line after a comment. stream must point
+/// to the start of a comment.
+void skipComment(InputStream &stream) {
+    insist(stream.peek() == COMMENT);
+    while (!stream.atEof() && stream.peek() != NEWLINE) { stream.advance(1); }
+
+    // Jump to next line.
+    stream.advance(1);
+}
+
+/// Make stream point to the next non-whitespace. stream must point to
+/// whitespace.
+void skipWhitespace(InputStream &stream) {
+    insist(std::isspace(stream.peek()));
+    while (std::isspace(stream.peek())) { stream.advance(1); }
+}
+
+/// Skips whitespace and comments stream may be pointing at.
+/// Returns whether anything was skipped.
+bool skipNonSignificant(InputStream &stream) {
+    const Loc &originalLoc = stream.cursor();
+
+    while (
+        !stream.atEof() &&
+        (stream.peek() == COMMENT || std::isspace(stream.peek()))
+    ) {
+        if (stream.peek() == COMMENT) { skipComment(stream); }
+        else { skipWhitespace(stream); }
+    }
+
+    return stream.cursor() != originalLoc;
+}
+
+/// Parse an Atom. stream must point to the start of the atom.
+/// Very inefficient.
+Result<SExpr> parseAtom(InputStream &stream) {
+    insist(stream.peek() == QUOTE || !isDelimiter(stream.peek()));
+
+    Loc start = stream.cursor();
+
+    std::string atom = "";
+    char c = stream.peek();
+    if (c == QUOTE) {
+        stream.advance(1);
+        char c = stream.peek();
+        while (!stream.atEof() || (c == QUOTE && !atDoubleQuote(stream))) {
+            if (atDoubleQuote(stream)) {
+                atom += QUOTE;
+                stream.advance(2);
+            } else {
+                atom += c;
+                stream.advance(1);
+            }
+
+            c = stream.peek();
+        }
+
+        // We haven't consumed the closing quote so EOF indicates an error.
+        if (stream.atEof()) {
+            return Err("Reached EOF with an unclosed atom (expected '\"').");
+        }
+
+        // Consume closing quote.
+        stream.advance(1);
+    } else {
+        char c = stream.peek();
+        while (!stream.atEof() && !isDelimiter(c)) {
+            atom += c;
+            stream.advance(1);
+            c = stream.peek();
+        }
+    }
+
+    return Atom(atom, Span(start, stream.cursor()));
+}
+
+/// Parse a List. stream must point to the start of the list.
+Result<SExpr> parseList(InputStream &stream) {
+    insist(stream.peek() == LPAREN);
+
+    SExprSeq children = SExprSeq();
+    Loc start = stream.cursor();
+
+    stream.advance(1);
+    char c = stream.peek();
+    while (!stream.atEof() && c != RPAREN) {
+        if (skipNonSignificant(stream)) { }
+        else {
+            const Result<SExpr> &res = SVFIR::SExprs::parse(stream);
+            if (is<Err>(res)) { return get<Err>(res); }
+            children.push_back(get<SExpr>(res));
+        }
+        c = stream.peek();
+    }
+
+    if (stream.peek() != RPAREN) {
+        return Err("Reached EOF with an unclosed list (expected ')').");
+    }
+
+    stream.advance(1);
+    return SExpr(List(children, Span(start, stream.cursor())));
+}
+
+}  // Anonymous namespace
+
+namespace SVFIR {
+namespace SExprs {
+
+Result<SExpr> parse(InputStream &stream) {
+    while (!stream.atEof()) {
+        const char c = stream.peek();
+        if (skipNonSignificant(stream)) { }
+        else if (c == LPAREN) { return parseList(stream); }
+        else if (c == RPAREN) {
+            return Err("Unexpected ')'; does not close a list.");
+        } else { return parseAtom(stream); }
+        // The above calls will appropriately advance.
+    }
+
+    return Err("Expected an s-expression, got nothing.");
+}
+
+Result<SExprSeq> parseSeq(InputStream &stream) {
+    SExprSeq seq;
+    while (!stream.atEof()) {
+        if (skipNonSignificant(stream)) { }
+        else {
+            const Result<SExpr> &res = parse(stream);
+            if (is<Err>(res)) { return get<Err>(res); }
+            seq.push_back(get<SExpr>(res));
+        }
+    }
+
+    return seq;
+}
+
+bool atomEq(const SExpr &s, const std::string &x) {
+    return is<Atom>(s) && get<Atom>(s).val == x;
+}
+
+Span span(const SExpr &sexpr) {
+    if (is<List>(sexpr)) {
+        return get<List>(sexpr).span;
+    } else {
+        insist(is<Atom>(sexpr));
+        return get<Atom>(sexpr).span;
+    }
+}
+
+std::string toString(const SExpr &sexpr) {
+    std::string out;
+
+    if (is<Atom>(sexpr)) {
+        const Atom &atom = get<Atom>(sexpr);
+        if (atom.val.find(QUOTE) != std::string::npos) {
+            out.reserve(out.size() + atom.val.size() + 2);
+            out.push_back(QUOTE);
+            for (const char c : atom.val) {
+                out.push_back(c);
+                // Re-introduce double (escaped) quotes.
+                if (c == QUOTE) { out.push_back(QUOTE); }
+            }
+            out.push_back(QUOTE);
+        } else {
+            out.append(atom.val);
+        }
+    } else {
+        insist(is<List>(sexpr));
+        const List &list = get<List>(sexpr);
+        out.push_back(LPAREN);
+        for (size_t i = 0; i < list.children.size(); ++i) {
+            if (i != 0) { out.append(" "); }
+            out.append(toString(list.children[i]));
+        }
+        out.push_back(RPAREN);
+    }
+
+    return out;
+}
+
+}  // namespace SExprs
+}  // namespace SVFIR

@@ -8,17 +8,39 @@ project(
   LANGUAGES CXX
 )
 
-include(sources.cmake)
+include(cmake/sources.cmake)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(svfir STATIC ${SVFIR_HEADERS} ${SVFIR_SOURCES})
-target_include_directories(svfir PUBLIC svfir/include/)
+set_target_properties(svfir PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-add_executable(testsvfir test/svfir.cpp)
-target_link_libraries(testsvfir PRIVATE svfir)
+target_include_directories(svfir PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>
+)
 
-add_executable(testvalidation test/validation.cpp)
-target_link_libraries(testvalidation PRIVATE svfir)
+install(
+  TARGETS svfir
+  EXPORT SVFIRTargets
+  ARCHIVE DESTINATION lib
+  INCLUDES DESTINATION include
+)
+install(DIRECTORY include/ DESTINATION include)
+
+install(EXPORT SVFIRTargets
+  FILE SVFIRTargets.cmake
+  NAMESPACE SVFIR::
+  DESTINATION lib/cmake/SVFIR
+)
+
+install(FILES cmake/SVFIRConfig.cmake
+  DESTINATION lib/cmake/SVFIR
+)
+
+if(PROJECT_IS_TOP_LEVEL)
+  add_executable(test test/test.cpp)
+  target_link_libraries(test PRIVATE svfir)
+endif()

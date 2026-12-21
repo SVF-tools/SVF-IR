@@ -1,0 +1,70 @@
+#include "SVFIR/Ast.h"
+
+namespace SVFIR {
+
+bool Function::isOpaque(void) const { return !body.has_value(); }
+
+std::vector<Type> Function::paramTypes(void) const {
+    std::vector<Type> types;
+    for (const Param &p : params) { types.push_back(p.type); }
+    return types;
+}
+
+bool GlobalVar::isOpaque(void) const { return !val.has_value(); }
+
+bool Id::isLocal(void) const { return name[0] == '%'; }
+bool Id::isGlobal(void) const { return name[0] == '@'; }
+bool Id::isBlock(void) const { return name[0] == '!'; }
+
+unsigned int IntType::width(void) const {
+    if (kind == Kind::I8) { return 8; }
+    else if (kind == Kind::I16) { return 16; }
+    else if (kind == Kind::I32) { return 32; }
+    else if (kind == Kind::I64) { return 64; }
+    else if (kind == Kind::I128) { return 128; }
+    else { unreachable(); }
+}
+
+unsigned int FloatType::width(void) const {
+    if (kind == Kind::F16) { return 16; }
+    else if (kind == Kind::F32) { return 32; }
+    else if (kind == Kind::F64) { return 64; }
+    else { unreachable(); }
+}
+
+bool operator==(const Type &x, const Type &y) {
+    if (is<VoidType>(x) && is<VoidType>(y)) { return true; }
+    else if (is<PtrType>(x) && is<PtrType>(y)) { return true; }
+    else if (is<FloatType>(x) && is<FloatType>(y)) {
+        return get<FloatType>(x).kind == get<FloatType>(y).kind;
+    } else if (is<IntType>(x) && is<IntType>(y)) {
+        return get<IntType>(x).kind == get<IntType>(y).kind;
+    } else if (is<AggType>(x) && is<AggType>(y)) {
+        return get<AggType>(x).slots == get<AggType>(y).slots;
+    } else {
+        insist(x.index() != y.index());
+        return false;
+    }
+    unreachable();
+}
+
+bool operator!=(const Type &x, const Type &y) { return !(x == y); }
+
+std::vector<Id> valIds(const Val &val) {
+    std::vector<Id> ids;
+
+    if (is<Id>(val)) { ids.push_back(get<Id>(val)); }
+    else {
+        insist(is<TypedConstant>(val));
+        const Constant &c = get<TypedConstant>(val).constant;
+        if (is<SeqConstant>(c)) {
+            for (const Val &sv : get<SeqConstant>(c).vals) {
+                if (is<Id>(sv)) { ids.push_back(get<Id>(sv)); }
+            }
+        }
+    }
+
+    return ids;
+}
+
+}  // namespace SVFIR

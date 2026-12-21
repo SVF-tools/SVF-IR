@@ -1,15 +1,21 @@
-# Style
+Style
+=====
 
 * 4-space indentation.
+  * Namespaces blocks do not induce indentation.
 * `camelCase` names, except `GLOBALS_WHICH_ARE_LIKE_THIS`.
-* `PascalCase` for file names.
+  * Exception: macros in `Contracts.h`.
+* `PascalCase` for library type file names.
 * Camel or Pascal case names with acronyms capitalise the first letter or none.
   * Examples: `Ast.h`, `TypedId`, `cfg`.
+  * Exception: the directory `include/SVFIR`.
 * Line length of 80.
+  * Including in doc/language.md (some leeway with the grammar bits).
 * All blocks must have braces.
   * A for-loop or an if-statement on a single line looks like
     `if (foo) { bar; }`
-* No exceptions thrown.
+* No exceptions thrown or caught.
+  * Exception: throwing in `Contracts.h` and catching in `test/`.
 * C++17.
 * *Very* generous use of `const`.
 * *Very* generous use of references, `const` of course.
@@ -31,4 +37,7 @@
 * Switch statements must have a `default` case.
 * When switch-ing/if-ing on some variants/enums, the `default` or `else` case
   should be marked `unreachable` or `insist` on the non-explicitly handled cases.
+* No implementation in header files.
+  * Exceptions: getters/setters, trivial constructors (copying initialiser lists
+    + insists, if any, in the body), `test/test.h`.
 * `libsvfir` is to never take on any external dependencies.

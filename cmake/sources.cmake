@@ -1,0 +1,38 @@
+set(SVFIR_HEADERS
+  include/SVFIR/Contracts.h
+  include/SVFIR/Ast.h
+  include/SVFIR/AstHelpers.h
+  include/SVFIR/ControlFlowGraph.h
+  include/SVFIR/DominatorTree.h
+  include/SVFIR/Err.h
+  include/SVFIR/Index.h
+  include/SVFIR/InputStream.h
+  include/SVFIR/Linker.h
+  include/SVFIR/Pretty.h
+  include/SVFIR/SExprs.h
+  include/SVFIR/Span.h
+  include/SVFIR/Statements.h
+  include/SVFIR/TypedProgram.h
+  include/SVFIR/UnifyReturns.h
+  include/SVFIR/Validation.h
+  include/SVFIR/Variant.h
+)
+
+set(SVFIR_SOURCES
+  lib/Ast.cpp
+  lib/ControlFlowGraph.cpp
+  lib/DominatorTree.cpp
+  lib/Err.cpp
+  lib/InputStream.cpp
+  lib/Linker.cpp
+  lib/Parser.cpp
+  lib/Pretty.cpp
+  lib/SExprs.cpp
+  lib/Span.cpp
+  lib/Statements.cpp
+  lib/TypedProgram.cpp
+  lib/Typer.cpp
+  lib/UnifyReturns.cpp
+  lib/Validation.cpp
+  lib/Version.cpp
+)
