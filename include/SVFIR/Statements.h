@@ -19,7 +19,6 @@ std::vector<Id> usedVars(const Statement &);
 /// Returns the values (variables, typed constants), if any, used by a
 /// statement. Defined variables are not considered used. For example,
 /// (add %x %y (i32 2)) uses %y and (i32 2).
-/// NOTE: nulls where PVal occurs are ignored.
 /// NOTE: does not recurse into seq constants to e.g. pull out individual Ids.
 std::vector<Val> operands(const Statement &);
 

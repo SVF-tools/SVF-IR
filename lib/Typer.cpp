@@ -527,19 +527,17 @@ private:
     /// containing statement and what is a description of what pv represents.
     /// Both are used for error messages.
     std::optional<Err> checkPVal(
-        const PVal &pv,
+        const Val &pv,
         const Statement &s,
         const std::string &what
     ) {
-        if (is<Id>(pv)) {
-            const Type &t = valType(get<Id>(pv));
-            if (!is<PtrType>(t)) {
-                return Err(
-                    "Expected " + what + " to be of pointer type, not a '" +
-                    pretty(t) + "' in '" + pretty(s) + "'.",
-                    span(pv)
-                );
-            }
+        const Type &t = valType(pv);
+        if (!is<PtrType>(t)) {
+            return Err(
+                "Expected " + what + " to be of pointer type, not a '" +
+                pretty(t) + "' in '" + pretty(s) + "'.",
+                span(pv)
+            );
         }
 
         return std::nullopt;

@@ -590,18 +590,23 @@ Result<Val> parseVal(const SExpr &s) {
 }
 
 /// <pval>
-Result<PVal> parsePVal(const SExpr &s) {
+Result<Val> parsePVal(const SExpr &s) {
     if (!is<Atom>(s)) {
         return notAnAtom("Global/local (var) ID or null constant.", span(s));
     }
 
     const Result<Constant> &c = parseConst(s);
     if (!is<Err>(c) && is<NullConstant>(get<Constant>(c))) {
-        return PVal(get<NullConstant>(get<Constant>(c)));
+        return TypedConstant(
+            get<NullConstant>(get<Constant>(c)),
+            PtrType(FAB_SPAN),
+            std::nullopt,
+            FAB_SPAN
+        );
     }
 
     const Result<Id> &vid = parseVarId(s);
-    if (!is<Err>(vid)) { return PVal(get<Id>(vid)); }
+    if (!is<Err>(vid)) { return get<Id>(vid); }
     else {
         return Err(
             "Expected a null constant or a local/global (var) ID. "
@@ -788,7 +793,7 @@ Result<Statement> parseCallStmt(const List &l) {
 
     ++it;
     if (it == end) { return listCutShort("call statement", "callee", sp); }
-    const Result<PVal> &callee = parsePVal(*it);
+    const Result<Val> &callee = parsePVal(*it);
     if (is<Err>(callee)) { return get<Err>(callee); }
 
     ++it;
@@ -807,7 +812,7 @@ Result<Statement> parseCallStmt(const List &l) {
     if (is<Err>(md)) { return get<Err>(md); }
 
     return Statement(
-        CallStmt(tlid, get<PVal>(callee), args, get<MaybeMetadata>(md), span(l))
+        CallStmt(tlid, get<Val>(callee), args, get<MaybeMetadata>(md), span(l))
     );
 }
 
@@ -1080,7 +1085,7 @@ Result<Statement> parseStoreStmt(const List &l) {
     if (it == end) {
         return listCutShort("store statement", "destination pointer", span(l));
     }
-    const Result<PVal> &dst = parsePVal(*it);
+    const Result<Val> &dst = parsePVal(*it);
     if (is<Err>(dst)) { return get<Err>(dst); }
 
     ++it;
@@ -1090,7 +1095,7 @@ Result<Statement> parseStoreStmt(const List &l) {
 
     return Statement(StoreStmt(
         get<Val>(val),
-        get<PVal>(dst),
+        get<Val>(dst),
         get<MaybeMetadata>(md),
         span(l)
     ));
@@ -1112,7 +1117,7 @@ Result<Statement> parseLoadStmt(const List &l) {
     if (it == end) {
         return listCutShort("load statement", "source pointer", span(l));
     }
-    const Result<PVal> &src = parsePVal(*it);
+    const Result<Val> &src = parsePVal(*it);
     if (is<Err>(src)) { return get<Err>(src); }
 
     ++it;
@@ -1121,7 +1126,7 @@ Result<Statement> parseLoadStmt(const List &l) {
     if (is<Err>(md)) { return get<Err>(md); }
 
     return Statement(LoadStmt(
-        get<TypedId>(tlid), get<PVal>(src), get<MaybeMetadata>(md), span(l)
+        get<TypedId>(tlid), get<Val>(src), get<MaybeMetadata>(md), span(l)
     ));
 }
 
@@ -1140,7 +1145,7 @@ Result<Statement> parseFieldStmt(const List &l) {
     if (it == end) {
         return listCutShort("field statement", "source pointer", sp);
     }
-    const Result<PVal> &src = parsePVal(*it);
+    const Result<Val> &src = parsePVal(*it);
     if (is<Err>(src)) { return get<Err>(src); }
 
     ++it;
@@ -1157,7 +1162,7 @@ Result<Statement> parseFieldStmt(const List &l) {
 
     return Statement(FieldStmt(
         get<Id>(lid),
-        get<PVal>(src),
+        get<Val>(src),
         get<Val>(index),
         get<MaybeMetadata>(md),
         span(l)

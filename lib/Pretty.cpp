@@ -180,7 +180,7 @@ public:
         return par(
             "call " +
             ret + " " +
-            operator()(c.callee) + " " +
+            untypedConstantValOp(c.callee) + " " +
             par(args) +
             maybeOpMd(" ", c.md)
         );
@@ -221,7 +221,7 @@ public:
         return par(
             "store " +
             operator()(s.val) + " " +
-            operator()(s.dst) +
+            untypedConstantValOp(s.dst) +
             maybeOpMd(" ", s.md)
         );
     }
@@ -230,7 +230,7 @@ public:
         return par(
             "load " +
             operator()(l.tid) + " " +
-            operator()(l.src) +
+            untypedConstantValOp(l.src) +
             maybeOpMd(" ", l.md)
         );
     }
@@ -239,7 +239,7 @@ public:
         return par(
             "field " +
             operator()(i.id) + " " +
-            operator()(i.src) + " " +
+            untypedConstantValOp(i.src) + " " +
             untypedConstantValOp(i.index) +
             maybeOpMd(" ", i.md)
         );

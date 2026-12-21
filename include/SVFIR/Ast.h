@@ -179,9 +179,6 @@ struct TypedConstant final {
     ) : span(span), constant(constant), type(type), md(md) { }
 };
 
-/// <pval>
-using PVal = std::variant<Id, NullConstant>;
-
 /// Version number for SVFIR.
 class Version {
     const uint16_t minor;
@@ -357,14 +354,14 @@ struct PhiStmt final {
 /// <control-inst> (2)/call
 struct CallStmt final {
     const std::optional<TypedId> tid;
-    const PVal callee;
+    const Val callee;
     const std::vector<Val> args;
     const MaybeMetadata md;
     const Span span;
 
     CallStmt(
         const std::optional<TypedId> &tid,
-        const PVal &callee,
+        const Val &callee,
         const std::vector<Val> &args,
         const MaybeMetadata &md,
         const Span &span
@@ -438,13 +435,13 @@ struct AllocStmt final {
 /// <mem-inst> (2)
 struct StoreStmt final {
     const Val val;
-    const PVal dst;
+    const Val dst;
     const MaybeMetadata md;
     const Span span;
 
     StoreStmt(
         const Val &val,
-        const PVal &dst,
+        const Val &dst,
         const MaybeMetadata &md,
         const Span &span
     ) : span(span), val(val), dst(dst), md(md) { }
@@ -453,13 +450,13 @@ struct StoreStmt final {
 /// <mem-inst> (3)
 struct LoadStmt final {
     const TypedId tid;
-    const PVal src;
+    const Val src;
     const MaybeMetadata md;
     const Span span;
 
     LoadStmt(
         const TypedId &tid,
-        const PVal &src,
+        const Val &src,
         const MaybeMetadata &md,
         const Span &span
     ) : span(span), tid(tid), src(src), md(md) { }
@@ -468,14 +465,14 @@ struct LoadStmt final {
 /// <mem-inst> (4)
 struct FieldStmt final {
     const Id id;
-    const PVal src;
+    const Val src;
     const Val index;
     const MaybeMetadata md;
     const Span span;
 
     FieldStmt(
         const Id &id,
-        const PVal &src,
+        const Val &src,
         const Val &index,
         const MaybeMetadata &md,
         const Span &span
@@ -644,7 +641,7 @@ using AnyNode = std::variant<
     PhiStmt, CallStmt, BrStmt, BrifStmt, RetStmt, AllocStmt, StoreStmt,
     LoadStmt, FieldStmt, BitCastStmt, ConvertStmt,
     BinaryOpStmt, UnaryOpStmt, BlackholeStmt, BasicBlock,
-    Type, Constant, Val, PVal, Statement
+    Type, Constant, Val, Statement
 >;
 
 }  // namespace SVFIR
