@@ -240,7 +240,7 @@ public:
             "field " +
             operator()(i.id) + " " +
             operator()(i.src) + " " +
-            operator()(i.index) +
+            untypedConstantValOp(i.index) +
             maybeOpMd(" ", i.md)
         );
     }
@@ -338,7 +338,7 @@ public:
         return par(
             "vararg " +
             operator()(v.tid) + " " +
-            operator()(v.index) +
+            untypedConstantValOp(v.index) +
             maybeOpMd(" ", v.md)
         );
     }
@@ -389,6 +389,15 @@ private:
     /// prefix (usually a space), otherwise returns an empty string.
     std::string maybeOpMd(const std::string &prefix, const MaybeMetadata md) {
         return md.has_value() ? prefix + operator()(md.value()) : "";
+    }
+
+    /// If v is a (typed) constant, strip the type away. This is intended to
+    /// make pretty-fying the likes of <ival> and <pval> easier.
+    std::string untypedConstantValOp(const Val &v) {
+        if (is<TypedConstant>(v)) {
+            return operator()(get<TypedConstant>(v).constant);
+        } else { return operator()(v); }
+        unreachable();
     }
 
     /// Wraps a string in parentheses.
