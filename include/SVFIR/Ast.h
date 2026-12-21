@@ -354,6 +354,7 @@ struct PhiStmt final {
 /// <control-inst> (2)/call
 struct CallStmt final {
     const std::optional<TypedId> tid;
+    // If not an Id, guaranteed to be a NullConstant (fabricated type).
     const Val callee;
     const std::vector<Val> args;
     const MaybeMetadata md;
@@ -435,6 +436,7 @@ struct AllocStmt final {
 /// <mem-inst> (2)
 struct StoreStmt final {
     const Val val;
+    // If not an Id, guaranteed to be a NullConstant (fabricated type).
     const Val dst;
     const MaybeMetadata md;
     const Span span;
@@ -450,6 +452,7 @@ struct StoreStmt final {
 /// <mem-inst> (3)
 struct LoadStmt final {
     const TypedId tid;
+    // If not an Id, guaranteed to be a NullConstant (fabricated type).
     const Val src;
     const MaybeMetadata md;
     const Span span;
@@ -465,7 +468,9 @@ struct LoadStmt final {
 /// <mem-inst> (4)
 struct FieldStmt final {
     const Id id;
+    // If not an Id, guaranteed to be a NullConstant (fabricated type).
     const Val src;
+    // If not an Id, guaranteed to be a IntConstant (fabricated I64 type).
     const Val index;
     const MaybeMetadata md;
     const Span span;
@@ -572,6 +577,7 @@ struct UnaryOpStmt final {
 /// <misc-inst> (1)
 struct VarargStmt final {
     const TypedId tid;
+    // If not an Id, guaranteed to be a IntConstant (fabricated I64 type).
     const Val index;
     const MaybeMetadata md;
     const Span span;
