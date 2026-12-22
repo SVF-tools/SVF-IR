@@ -366,7 +366,9 @@ struct CallStmt final {
         const std::vector<Val> &args,
         const MaybeMetadata &md,
         const Span &span
-    ) : span(span), tid(tid), callee(callee), args(args), md(md) { }
+    ) : span(span), tid(tid), callee(callee), args(args), md(md) {
+        insist(is<Id>(callee) || is<PtrType>(get<TypedConstant>(callee).type));
+    }
 };
 
 /// <control-inst> (3)/jump
@@ -446,7 +448,9 @@ struct StoreStmt final {
         const Val &dst,
         const MaybeMetadata &md,
         const Span &span
-    ) : span(span), val(val), dst(dst), md(md) { }
+    ) : span(span), val(val), dst(dst), md(md) {
+        insist(is<Id>(dst) || is<PtrType>(get<TypedConstant>(dst).type));
+    }
 };
 
 /// <mem-inst> (3)
@@ -462,7 +466,9 @@ struct LoadStmt final {
         const Val &src,
         const MaybeMetadata &md,
         const Span &span
-    ) : span(span), tid(tid), src(src), md(md) { }
+    ) : span(span), tid(tid), src(src), md(md) {
+        insist(is<Id>(src) || is<PtrType>(get<TypedConstant>(src).type));
+    }
 };
 
 /// <mem-inst> (4)
@@ -481,7 +487,10 @@ struct FieldStmt final {
         const Val &index,
         const MaybeMetadata &md,
         const Span &span
-    ) : span(span), id(id), src(src), index(index), md(md) { }
+    ) : span(span), id(id), src(src), index(index), md(md) {
+        insist(is<Id>(index) || is<IntType>(get<TypedConstant>(index).type));
+        insist(is<Id>(src) || is<PtrType>(get<TypedConstant>(src).type));
+    }
 };
 
 /// <conversion-stmt> (1)
@@ -588,7 +597,9 @@ struct VarargStmt final {
         const MaybeMetadata &md,
         const Span &span
     )
-    : span(span), tid(tid), index(index), md(md) { }
+    : span(span), tid(tid), index(index), md(md) {
+        insist(is<Id>(index) || is<IntType>(get<TypedConstant>(index).type));
+    }
 };
 
 /// <misc-inst> (2)
