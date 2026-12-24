@@ -65,9 +65,7 @@ std::optional<Err> checkSigsMatch(
     for (const Symbol &sym : fnSymbols) {
         if (sym.right.has_value()) {
             const Function &rfn = rightFunctions[sym.right.value()];
-            const FnSig &lsig = FnSig(leftFunctions[sym.left]);
-            const FnSig &rsig = FnSig(rfn);
-            if (lsig != rsig) {
+            if (leftFunctions[sym.left].sig != rfn.sig) {
                 return Err(
                     "The function '" + rfn.id.name + "' appears on both the "
                     "left and the right with different signatures",
@@ -161,8 +159,7 @@ Result<TypedProgram> link(
                     linkedFns.emplace_back(
                         lfn.id,
                         lfn.params,
-                        lfn.vararg,
-                        lfn.ret,
+                        lfn.sig,
                         rfn.body,
                         // TODO: merge metadata.
                         lfn.md,

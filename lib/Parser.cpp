@@ -1785,9 +1785,8 @@ Result<Function> parseFunction(const SExpr &s) {
 
     ++it;
     if (it == end) { return listCutShort("function", "return type", span(s)); }
-    const Result<Type> &typer = parseType(*it);
-    if (is<Err>(typer)) { return get<Err>(typer); }
-    const Type &type = get<Type>(typer);
+    const Result<Type> &ret = parseType(*it);
+    if (is<Err>(ret)) { return get<Err>(ret); }
 
     ++it;
     if (it == end) { return listCutShort("function", "parameters", span(s)); }
@@ -1835,9 +1834,11 @@ Result<Function> parseFunction(const SExpr &s) {
         parseMaybeMdSuffix(it, end, l, "function");
     if (is<Err>(md)) { return get<Err>(md); }
 
-    return Function(
-        gid, params, vararg, type, bbs, get<MaybeMetadata>(md), span(s)
-    );
+    std::vector<Type> paramTypes;
+    for (const Param &p : params) { paramTypes.push_back(p.type); }
+    const Signature &sig = Signature(paramTypes, get<Type>(ret), vararg);
+
+    return Function(gid, params, sig, bbs, get<MaybeMetadata>(md), span(s));
 }
 
 /// <functions>

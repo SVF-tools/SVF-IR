@@ -11,30 +11,12 @@ namespace SVFIR {
 /// Wrapper on TypedProgram::typeProgram. See documentation there.
 Result<struct TypedProgram> typeProgram(const Program &);
 
-/// Function signature made up of types.
-struct FnSig {
-    const std::vector<Type> params;
-    const Type ret;
-    /// If it accepts a vararg parameter.
-    const bool vararg;
-
-    FnSig(const Function &fn);
-
-    /// Whether some expected return type and the types of some arguments
-    /// match this signature. Importantly, this accounts for varargs.
-    bool matches(const std::vector<Type> &args, const Type &expRet) const;
-
-    /// Exact equality of all fields.
-    bool operator==(const FnSig &) const;
-    bool operator!=(const FnSig &) const;
-};
-
 /// Types for names.
 struct SymbolTable {
     /// Variables to types.
     using TypeMap = std::unordered_map<Name, Type>;
     /// Function to signatures.
-    using SigMap = std::unordered_map<Name, FnSig>;
+    using SigMap = std::unordered_map<Name, Signature>;
     /// Function to (variables to types).
     using FnTables = std::unordered_map<Name, TypeMap>;
 

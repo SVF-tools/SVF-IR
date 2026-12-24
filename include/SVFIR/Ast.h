@@ -257,13 +257,33 @@ struct Param final {
     ) : span(span), id(id), type(type), md(md) { }
 };
 
+/// Function signature.
+struct Signature {
+    const std::vector<Type> params;
+    const Type ret;
+    /// If it accepts a vararg parameter.
+    const bool vararg;
+
+    Signature(
+        const std::vector<Type> &params, const Type &ret, const bool vararg
+    ) : params(params), ret(ret), vararg(vararg) { }
+
+    /// Whether some expected return type and the types of some arguments
+    /// match this signature. Importantly, this accounts for varargs.
+    bool matches(const std::vector<Type> &args, const Type &expRet) const;
+
+    /// Exact equality of all fields.
+    bool operator==(const Signature &) const;
+    bool operator!=(const Signature &) const;
+};
+
 using FunctionBody = std::vector<struct BasicBlock>;
+
 /// <function>
 struct Function final {
     const Id id;
     const std::vector<Param> params;
-    const bool vararg;
-    const Type ret;
+    const Signature sig;
     const std::optional<FunctionBody> body;
     const MaybeMetadata md;
     const Span span;
@@ -271,8 +291,7 @@ struct Function final {
     Function(
         const Id &id,
         const std::vector<Param> &params,
-        const bool &vararg,
-        const Type &ret,
+        const Signature &sig,
         const std::optional<FunctionBody> &body,
         const MaybeMetadata &md,
         const Span &span
@@ -280,8 +299,7 @@ struct Function final {
         span(span),
         id(id),
         params(params),
-        vararg(vararg),
-        ret(ret),
+        sig(sig),
         body(body),
         md(md)
     { }
@@ -291,8 +309,7 @@ struct Function final {
         span(fn.span),
         id(fn.id),
         params(fn.params),
-        vararg(fn.vararg),
-        ret(fn.ret),
+        sig(fn.sig),
         body(body),
         md(fn.md)
     { }

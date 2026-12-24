@@ -118,14 +118,14 @@ public:
         curFn.emplace(f.id.name);
 
         std::string params = opVec(f.params, " ");
-        if (f.vararg) {
+        if (f.sig.vararg) {
             if (!f.params.empty()) { params += " "; }
             params += "...";
         }
 
         const std::string &fnstr = par(
             operator()(f.id) + " " +
-            operator()(f.ret) + " " +
+            operator()(f.sig.ret) + " " +
             par(params) + " " +
             (f.body.has_value() ?
                 par("\n" + indent(opVec(f.body.value(), "\n"))) :

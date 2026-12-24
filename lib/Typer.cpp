@@ -133,11 +133,11 @@ private:
     SymbolTable::TypeMap _types;
     /// Function we're typing.
     const Function &fn;
-    const std::unordered_map<Name, FnSig> &sigs;
+    const std::unordered_map<Name, Signature> &sigs;
 
 public:
     /// Lifetime must be within that of fn and sigs.
-    Typer(const Function &fn, const std::unordered_map<Name, FnSig> &sigs)
+    Typer(const Function &fn, const std::unordered_map<Name, Signature> &sigs)
     : fn(fn), sigs(sigs) {
         for (const Param &param : fn.params) {
             assignType(param.id.name, param.type);
@@ -328,11 +328,11 @@ public:
     std::optional<Err> operator()(const RetStmt &ret) {
         if (ret.val.has_value()) {
             const Type &rt = valType(ret.val.value());
-            if (rt != fn.ret) {
+            if (rt != fn.sig.ret) {
                 return Err(
                     "Attempt to return a '" + pretty(rt) + " from function '" +
-                    fn.id.name + "' which returns a '" + pretty(fn.ret) + "' "
-                    "at '" + pretty(ret) + "'.",
+                    fn.id.name + "' which returns a '" + pretty(fn.sig.ret) +
+                    "' at '" + pretty(ret) + "'.",
                     span(ret)
                 );
             }
@@ -612,7 +612,7 @@ Result<SymbolTable> buildSymbolTable(const Program &p) {
     SymbolTable::SigMap sigs;
     for (const Function &fn : p.functions) {
         insist(sigs.count(fn.id.name) == 0);
-        sigs.insert({fn.id.name, FnSig(fn)});
+        sigs.insert({fn.id.name, fn.sig});
     }
 
     SymbolTable::FnTables fnTables;
