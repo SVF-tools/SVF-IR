@@ -7,9 +7,10 @@
 
 #include "SVFIR/Ast.h"
 #include "SVFIR/Index.h"
-#include "SVFIR/ControlFlowGraph.h"
 
 namespace SVFIR {
+
+struct ControlFlowGraph;
 
 /// Dominator tree and dominance frontiers.
 ///

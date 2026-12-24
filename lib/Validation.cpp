@@ -10,7 +10,6 @@
 #include "SVFIR/AstHelpers.h"
 #include "SVFIR/Contracts.h"
 #include "SVFIR/ControlFlowGraph.h"
-#include "SVFIR/Dominance.h"
 #include "SVFIR/Err.h"
 #include "SVFIR/Index.h"
 #include "SVFIR/Pretty.h"
@@ -183,7 +182,7 @@ std::optional<Err> _checkLocalDefBeforeUse(
 ) {
     const std::unordered_map<Name, StmtLoc> &defs = _localDefSites(bbs);
     const ControlFlowGraph &cfg = ControlFlowGraph(bbs);
-    const Dominance &dt = Dominance(cfg, Dominance::Kind::DOM);
+    const Dominance &dt = cfg.dominance(Dominance::Kind::DOM);
 
     for (Index bbi = 0; bbi < bbs.size(); ++bbi) {
         const BasicBlock &bb = bbs[bbi];

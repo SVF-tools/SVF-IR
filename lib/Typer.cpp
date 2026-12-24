@@ -9,7 +9,6 @@
 #include "SVFIR/AstHelpers.h"
 #include "SVFIR/Contracts.h"
 #include "SVFIR/ControlFlowGraph.h"
-#include "SVFIR/Dominance.h"
 #include "SVFIR/Err.h"
 #include "SVFIR/Index.h"
 #include "SVFIR/Pretty.h"
@@ -595,7 +594,7 @@ std::vector<Index> _defUseBlockOrder(const Function &fn) {
     using Node = Dominance::Node;
 
     const ControlFlowGraph &cfg = ControlFlowGraph(fn.body.value());
-    const Dominance &dt = Dominance(cfg, Dominance::Kind::DOM);
+    const Dominance &dt = cfg.dominance(Dominance::Kind::DOM);
 
     const std::function<void(const Node &)> visit =
     [&order, &visit](const Node &n) {

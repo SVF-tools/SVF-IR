@@ -4,7 +4,7 @@
 
 #include "SVFIR/Ast.h"
 #include "SVFIR/Contracts.h"
-#include "SVFIR/Dominance.h"
+#include "SVFIR/ControlFlowGraph.h"
 #include "SVFIR/Index.h"
 
 namespace {

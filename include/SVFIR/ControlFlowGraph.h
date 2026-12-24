@@ -7,6 +7,8 @@
 #include "SVFIR/Ast.h"
 #include "SVFIR/Index.h"
 
+#include "SVFIR/Dominance.h"
+
 namespace SVFIR {
 
 /// Intra-procedural control flow graph. A CFG is an ordered vector of nodes.
@@ -17,6 +19,10 @@ namespace SVFIR {
 /// has an outgoing edge to node n. A node with no outgoing edges is an exit
 /// node. The first node is the unique entry node. A CFG can only be constructed
 /// from a non-empty function body. Thus there is no CFG for an opaque function.
+///
+/// The CFG also carries dominance information (dominator tree, dominance
+/// frontier). This isn't computed at construction time but once it is
+/// requested. It is subsequently stored in a member and never changed.
 struct ControlFlowGraph {
     struct Node;
 
@@ -66,7 +72,17 @@ struct ControlFlowGraph {
     /// Return this CFG's only exit node, if it has an only exit node.
     std::optional<Index> uniqueExit(void) const;
 
+    /// Dominance information. On the first call (per Kind), the Dominance
+    /// object is constructed and cached.
+    const Dominance &dominance(const Dominance::Kind) const;
+
     std::string toString(void) const;
+
+private:
+    /// Cached dominance.
+    mutable std::optional<Dominance> dom;
+    /// Cached post-dominance.
+    mutable std::optional<Dominance> postdom;
 };
 
 }  // namespace SVFIR
