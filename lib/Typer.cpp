@@ -328,10 +328,10 @@ public:
     std::optional<Err> operator()(const RetStmt &ret) {
         if (ret.val.has_value()) {
             const Type &rt = valType(ret.val.value());
-            if (rt != fn.type) {
+            if (rt != fn.ret) {
                 return Err(
                     "Attempt to return a '" + pretty(rt) + " from function '" +
-                    fn.id.name + "' which returns a '" + pretty(fn.type) + "' "
+                    fn.id.name + "' which returns a '" + pretty(fn.ret) + "' "
                     "at '" + pretty(ret) + "'.",
                     span(ret)
                 );

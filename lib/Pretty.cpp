@@ -125,7 +125,7 @@ public:
 
         const std::string &fnstr = par(
             operator()(f.id) + " " +
-            operator()(f.type) + " " +
+            operator()(f.ret) + " " +
             par(params) + " " +
             (f.body.has_value() ?
                 par("\n" + indent(opVec(f.body.value(), "\n"))) :

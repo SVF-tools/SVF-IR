@@ -4,7 +4,7 @@
 namespace SVFIR {
 
 FnSig::FnSig(const Function &fn)
-: params(fn.paramTypes()), ret(fn.type), vararg(fn.vararg)
+: params(fn.paramTypes()), ret(fn.ret), vararg(fn.vararg)
 { }
 
 bool FnSig::matches(const std::vector<Type> &args, const Type &exp) const {

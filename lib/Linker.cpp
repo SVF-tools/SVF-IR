@@ -162,7 +162,7 @@ Result<TypedProgram> link(
                         lfn.id,
                         lfn.params,
                         lfn.vararg,
-                        lfn.type,
+                        lfn.ret,
                         rfn.body,
                         // TODO: merge metadata.
                         lfn.md,

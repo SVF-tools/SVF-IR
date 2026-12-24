@@ -263,7 +263,7 @@ struct Function final {
     const Id id;
     const std::vector<Param> params;
     const bool vararg;
-    const Type type;
+    const Type ret;
     const std::optional<FunctionBody> body;
     const MaybeMetadata md;
     const Span span;
@@ -272,7 +272,7 @@ struct Function final {
         const Id &id,
         const std::vector<Param> &params,
         const bool &vararg,
-        const Type &type,
+        const Type &ret,
         const std::optional<FunctionBody> &body,
         const MaybeMetadata &md,
         const Span &span
@@ -281,7 +281,7 @@ struct Function final {
         id(id),
         params(params),
         vararg(vararg),
-        type(type),
+        ret(ret),
         body(body),
         md(md)
     { }
@@ -292,7 +292,7 @@ struct Function final {
         id(fn.id),
         params(fn.params),
         vararg(fn.vararg),
-        type(fn.type),
+        ret(fn.ret),
         body(body),
         md(fn.md)
     { }
