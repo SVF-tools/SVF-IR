@@ -81,6 +81,6 @@ called are deemed to have passed. The pattern is to define these tests in a
 * LLVM->SVFIR translator.
 * SVFIR->SVF translator (SVF repo).
 * Loops
-* Maybe put dominance and loops as CFG fields?
+* Maybe put CFG as Function field, like how Dominance is a CFG field.
 * Redesign metadata
 * Check constants are within range, including ivals.
