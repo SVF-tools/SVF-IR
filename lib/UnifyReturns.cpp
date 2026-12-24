@@ -125,9 +125,7 @@ Function unify(const Function &fn) {
     }
     newBlocks.emplace_back(urid, urStmts, std::nullopt, FAB_SPAN);
 
-    return Function(
-        fn.id, fn.params, fn.vararg, fn.ret, newBlocks, fn.md, fn.span
-    );
+    return Function(fn, newBlocks);
 }
 
 }  // Anonymous namespace
