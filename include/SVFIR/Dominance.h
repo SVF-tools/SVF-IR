@@ -32,6 +32,8 @@ struct ControlFlowGraph;
 /// TODO: we may want to reconsider the representation of the tree to be a
 /// vector of nodes (like the CFG) to allow for backlinks.
 class Dominance {
+    friend struct ControlFlowGraph;
+
 public:
     enum class Kind { DOM, POSTDOM };
 
@@ -106,10 +108,6 @@ public:
     const std::vector<std::unordered_set<Index>> frontiers;
 
 public:
-    /// The control flow graph must be non-empty, i.e., must have an entry node.
-    /// (Any CFG constructed from a valid function body fulfils this.)
-    Dominance(const ControlFlowGraph &, const Kind kind);
-
     /// Whether x dominates y, appropriate to kind.
     bool dominates(const Index x, const Index y) const;
 
@@ -120,6 +118,10 @@ public:
     std::string toString(void) const;
 
 private:
+    /// The control flow graph must be non-empty, i.e., must have an entry node.
+    /// (Any CFG constructed from a valid function body fulfils this.)
+    Dominance(const ControlFlowGraph &, const Kind kind);
+
     /// Performs and returns a Tour over tree. Uses tree and unreachables only.
     Tour mkTour(void) const;
 
