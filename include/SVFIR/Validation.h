@@ -33,6 +33,7 @@ std::optional<Err> checkDuplicateVars(const Program &);
 /// Raise an error if duplicate block IDs are declared.
 ////////////////////////////////////////////////////////////////////////////////
 std::optional<Err> checkDuplicateBlocks(const Program &);
+std::optional<Err> checkDuplicateBlocks_(const FunctionBody &);
 
 ///////////////////////////////////////////////////////////////////////////////
 /// PASS: checkUndeclaredBlocks
@@ -42,6 +43,7 @@ std::optional<Err> checkDuplicateBlocks(const Program &);
 ///  * phi instructions referring to non-existent blocks in args.
 ////////////////////////////////////////////////////////////////////////////////
 std::optional<Err> checkUndeclaredBlocks(const Program &);
+std::optional<Err> checkUndeclaredBlocks_(const FunctionBody &);
 
 ////////////////////////////////////////////////////////////////////////////////
 /// PASS: checkTerminatingStmts
@@ -54,6 +56,7 @@ std::optional<Err> checkUndeclaredBlocks(const Program &);
 /// Terminating statements are br, brif, and ret.
 ////////////////////////////////////////////////////////////////////////////////
 std::optional<Err> checkTerminatingStmts(const Program &);
+std::optional<Err> checkTerminatingStmts_(const FunctionBody &);
 
 ////////////////////////////////////////////////////////////////////////////////
 /// PASS: checkEntryPredecessors

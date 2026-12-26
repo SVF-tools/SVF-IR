@@ -265,55 +265,65 @@ std::optional<Err> checkDuplicateVars(const Program &p) {
     return std::nullopt;
 }
 
+std::optional<Err> checkDuplicateBlocks_(const FunctionBody &body) {
+    std::unordered_set<Name> names;
+    for (const BasicBlock &bb : body) {
+        const Name &name = bb.id.name;
+        if (names.count(name)) {
+            return Err(
+                "Block '" + name + "' previously declared.",
+                span(bb.id)
+            );
+        } else { names.insert(name); }
+    }
+    return std::nullopt;
+}
+
 std::optional<Err> checkDuplicateBlocks(const Program &p) {
     for (const Function &fn : p.functions) {
         if (fn.body.has_value()) {
-            std::unordered_set<Name> names;
-            for (const BasicBlock &bb : fn.body.value()) {
-                const Name &name = bb.id.name;
-                if (names.find(name) != names.cend()) {
+            const std::optional<Err> &e =
+                checkDuplicateBlocks_(fn.body.value());
+            if (e.has_value()) { return e; }
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<Err> checkTerminatingStmts_(const FunctionBody &body) {
+    for (const BasicBlock &bb : body) {
+        for (auto it = bb.stmts.cbegin(); it != bb.stmts.cend(); ++it) {
+            if (it + 1 != bb.stmts.cend()) {
+                // Not at the end? Must not terminate.
+                if (isTerminatingStmt(*it)) {
                     return Err(
-                        "Block '" + name + "' previously declared.",
-                        span(bb.id)
+                        "Terminating statement '" + pretty(*it) + "' not final "
+                        "statement of basic block '" + bb.id.name + "'.",
+                        span(*it)
                     );
-                } else { names.insert(name); }
+                }
+            } else {
+                // At the end? Must terminate.
+                if (!isTerminatingStmt(*it)) {
+                    return Err(
+                        "Non-terminating statement '" + pretty(*it) +
+                        "' cannot be final statement of basic block '" +
+                        bb.id.name + "'.",
+                        span(*it)
+                    );
+                }
             }
         }
     }
-
     return std::nullopt;
 }
 
 std::optional<Err> checkTerminatingStmts(const Program &p) {
     for (const Function &fn : p.functions) {
         if (fn.body.has_value()) {
-            for (const BasicBlock &bb : fn.body.value()) {
-                for (auto it = bb.stmts.cbegin(); it != bb.stmts.cend(); ++it) {
-                    if (it + 1 != bb.stmts.cend()) {
-                        // Not at the end? Must not terminate.
-                        if (isTerminatingStmt(*it)) {
-                            return Err(
-                                "Terminating statement '" +
-                                pretty(*it) +
-                                "' not final statement of basic block '" +
-                                bb.id.name + "'.",
-                                span(*it)
-                            );
-                        }
-                    } else {
-                        // At the end? Must terminate.
-                        if (!isTerminatingStmt(*it)) {
-                            return Err(
-                                "Non-terminating statement '" +
-                                pretty(*it) +
-                                "' cannot be final statement of basic block '" +
-                                bb.id.name + "'.",
-                                span(*it)
-                            );
-                        }
-                    }
-                }
-            }
+            const std::optional<Err> &e =
+                checkTerminatingStmts_(fn.body.value());
+            if (e.has_value()) { return e; }
         }
     }
 
@@ -367,29 +377,33 @@ std::optional<Err> checkVarargStmts(const Program &p) {
     return std::nullopt;
 }
 
-std::optional<Err> checkUndeclaredBlocks(const Program &p) {
-    for (const Function &fn : p.functions) {
-        if (fn.body.has_value()) {
-            std::unordered_set<Name> blocks;
-            for (const BasicBlock &bb : fn.body.value()) {
-                blocks.insert(bb.id.name);
-            }
+std::optional<Err> checkUndeclaredBlocks_(const FunctionBody &body) {
+    std::unordered_set<Name> blocks;
+    for (const BasicBlock &bb : body) { blocks.insert(bb.id.name); }
 
-            for (const BasicBlock &bb : fn.body.value()) {
-                for (const Statement &s : bb.stmts) {
-                    for (const Id &blk : usedBlocks(s)) {
-                        if (blocks.find(blk.name) == blocks.cend()) {
-                            return Err(
-                                "Block '" + blk.name + "' undeclared.",
-                                span(blk)
-                            );
-                        }
-                    }
+    for (const BasicBlock &bb : body) {
+        for (const Statement &s : bb.stmts) {
+            for (const Id &blk : usedBlocks(s)) {
+                if (blocks.find(blk.name) == blocks.cend()) {
+                    return Err(
+                        "Block '" + blk.name + "' undeclared.",
+                        span(blk)
+                    );
                 }
             }
         }
     }
+    return std::nullopt;
+}
 
+std::optional<Err> checkUndeclaredBlocks(const Program &p) {
+    for (const Function &fn : p.functions) {
+        if (fn.body.has_value()) {
+            const std::optional<Err> &e =
+                checkUndeclaredBlocks_(fn.body.value());
+            if (e.has_value()) { return e; }
+        }
+    }
     return std::nullopt;
 }
 
