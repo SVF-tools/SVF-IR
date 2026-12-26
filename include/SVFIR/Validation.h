@@ -74,7 +74,8 @@ std::optional<Err> checkVarargStmts(const Program &);
 
 ////////////////////////////////////////////////////////////////////////////////
 /// PASS: checkPhiStmtArgs
-/// DEPS: checkDupicateVars, checkDuplicateBlocks, checkUndeclaredBlocks
+/// DEPS: checkDupicateVars, checkDuplicateBlocks, checkUndeclaredBlocks,
+///       checkTerminatingStmts
 /// Raise an error if a phi statement is ill-formed. This comes down to having
 /// (and only having) an argument for each predecessor block of the block the
 /// phi statement is in.
@@ -84,7 +85,7 @@ std::optional<Err> checkPhiStmtArgs(const Program &);
 ////////////////////////////////////////////////////////////////////////////////
 /// PASS: checkLocalDefBeforeUse
 /// DEPS: checkPhiStmtArgs, checkUndeclaredBlocks, checkDuplicateBlocks,
-///       checkDuplicateVars
+///       checkDuplicateVars, checkTerminatingStmts
 /// Raises an error if any local variable is used before being appropriately
 /// defined. Our programs must be in SSA form. This comes to:
 ///  * For non-phi statements, any use of a local variable must be dominated by

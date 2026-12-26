@@ -4,12 +4,17 @@
 #include <optional>
 #include <vector>
 
-#include "SVFIR/Ast.h"
+#include "SVFIR/Dominance.h"
 #include "SVFIR/Index.h"
 
-#include "SVFIR/Dominance.h"
-
 namespace SVFIR {
+
+// Cyclic-dependency with Ast.h, thus duplicated here. The compiler will
+// complain if they come out of sync, so it's okay, whatever.
+using Name = std::string;
+
+// This will be made into a struct someday.
+using FunctionBody = std::vector<struct BasicBlock>;
 
 /// Intra-procedural control flow graph. A CFG is an ordered vector of nodes.
 /// Node IDs correspond to their index in this vector which correspond to the
@@ -23,7 +28,12 @@ namespace SVFIR {
 /// The CFG also carries dominance information (dominator tree, dominance
 /// frontier). This isn't computed at construction time but once it is
 /// requested. It is subsequently stored in a member and never changed.
+///
+/// ControlFlowGraphs cannot be constructed directly and are constructed from/
+/// stored in Functions.
 struct ControlFlowGraph {
+    friend struct Function;
+
     struct Node;
 
     /// Described in class comment.
@@ -57,15 +67,6 @@ struct ControlFlowGraph {
         std::string toAbbrString(void) const;
     };
 
-    /// The given FunctionBody must be non-empty (an empty body is never part
-    /// of a parseable program anyway). This function body must have no
-    /// duplicate basic blocks, not refer to any undeclared basic blocks, and
-    /// have terminating statement, and only have terminating statements, as
-    /// the final instruction in a basic block. This can be satisfied via
-    /// checkDuplicateBlocks, checkUndeclaredBlocks, and checkTerminatingStmts,
-    /// or more simply, via typeProgram.
-    ControlFlowGraph(const FunctionBody &);
-
     /// The unique entry node.
     Index entry(void) const;
 
@@ -77,6 +78,16 @@ struct ControlFlowGraph {
     const Dominance &dominance(const Dominance::Kind) const;
 
     std::string toString(void) const;
+
+private:
+    /// The given FunctionBody must be non-empty (an empty body is never part
+    /// of a parseable program anyway). This function body must have no
+    /// duplicate basic blocks, not refer to any undeclared basic blocks, and
+    /// have terminating statement, and only have terminating statements, as
+    /// the final instruction in a basic block. This can be satisfied via
+    /// checkDuplicateBlocks, checkUndeclaredBlocks, and checkTerminatingStmts,
+    /// or more simply, via typeProgram.
+    ControlFlowGraph(const FunctionBody &);
 
 private:
     /// Cached dominance.

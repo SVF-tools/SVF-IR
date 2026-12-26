@@ -593,7 +593,7 @@ std::vector<Index> _defUseBlockOrder(const Function &fn) {
 
     using Node = Dominance::Node;
 
-    const ControlFlowGraph &cfg = ControlFlowGraph(fn.body.value());
+    const ControlFlowGraph &cfg = fn.cfg.value();
     const Dominance &dt = cfg.dominance(Dominance::Kind::DOM);
 
     const std::function<void(const Node &)> visit =
@@ -651,10 +651,10 @@ Result<TypedProgram> TypedProgram::typeProgram(const Program &p) {
         p,
         {
             checkConstantTypes,
-            checkTerminatingStmts,
-            checkVarargStmts,
             checkDuplicateBlocks,
             checkUndeclaredBlocks,
+            checkTerminatingStmts,
+            checkVarargStmts,
             checkEntryPredecessors,
             checkDuplicateVars,
             checkPhiStmtArgs,

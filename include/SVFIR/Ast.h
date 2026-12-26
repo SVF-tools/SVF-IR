@@ -10,10 +10,10 @@
 
 #include "SVFIR/Contracts.h"
 #include "SVFIR/SExprs.h"
+#include "SVFIR/ControlFlowGraph.h"
 
 namespace SVFIR {
 
-using Name = std::string;
 
 using MaybeMetadata = std::optional<struct Metadata>;
 
@@ -295,26 +295,24 @@ struct Function final {
         const std::optional<FunctionBody> &body,
         const MaybeMetadata &md,
         const Span &span
-    ) :
-        span(span),
-        id(id),
-        params(params),
-        sig(sig),
-        body(body),
-        md(md)
-    { }
+    );
 
-    Function(const Function &fn, const FunctionBody &body)
-    :
-        span(fn.span),
-        id(fn.id),
-        params(fn.params),
-        sig(fn.sig),
-        body(body),
-        md(fn.md)
-    { }
+    /// Rebuild fn with a new body.
+    Function(const Function &fn, const FunctionBody &body);
 
+    /// True when this function does not have a body.
     bool isOpaque(void) const;
+
+    /// A function has a control flow graph only when it is 1) not opaque,
+    /// and 2) fulfils ControlFlowGraph's requirements.
+    /// (2): The function body must have no duplicate basic blocks, not refer
+    /// to any undeclared basic blocks, and have terminating statements, and
+    /// only have terminating statements, as the final instruction in a basic
+    /// block.
+    const std::optional<ControlFlowGraph> cfg;
+
+private:
+    static std::optional<ControlFlowGraph> mkCfg(const FunctionBody &body);
 };
 
 /// <program>

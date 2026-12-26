@@ -49,7 +49,7 @@ void testDominance1(void) {
             (!3 ((br !1))))))
     )");
 
-    const ControlFlowGraph &cfg = ControlFlowGraph(p.functions[0].body.value());
+    const ControlFlowGraph &cfg = p.functions[0].cfg.value();
     const Dominance &dt = cfg.dominance(Dominance::Kind::DOM);
     static const Node &n3 = Node(3, "!3", std::vector<Node>());
     static const Node &n2 = Node(2, "!2", {n3});
@@ -106,7 +106,7 @@ void testDominance2(void) {
             (!4 ((ret void))) )))
     )");
 
-    const ControlFlowGraph &cfg = ControlFlowGraph(p.functions[0].body.value());
+    const ControlFlowGraph &cfg = p.functions[0].cfg.value();
     const Dominance &dt = cfg.dominance(Dominance::Kind::DOM);
 
     static const Node &n4 = Node(4, "!4", std::vector<Node>());
@@ -169,7 +169,7 @@ void testDominance3(void) {
             (!z ((ret void))))))
     )");
 
-    const ControlFlowGraph &cfg = ControlFlowGraph(p.functions[0].body.value());
+    const ControlFlowGraph &cfg = p.functions[0].cfg.value();
     const Dominance &dt = cfg.dominance(Dominance::Kind::DOM);
 
     static const Node &x = Node(0, "!x", std::vector<Node>());
@@ -216,7 +216,7 @@ void testDominance4(void) {
             (!z ((ret void))))))
     )");
 
-    const ControlFlowGraph &cfg = ControlFlowGraph(p.functions[0].body.value());
+    const ControlFlowGraph &cfg = p.functions[0].cfg.value();
     const Dominance &dt = cfg.dominance(Dominance::Kind::DOM);
 
     static const Node &z = Node(3, "!z", std::vector<Node>());
@@ -277,7 +277,7 @@ void testDominance5(void) {
             (!f ((ret void))))))
     )");
 
-    const ControlFlowGraph &cfg = ControlFlowGraph(p.functions[0].body.value());
+    const ControlFlowGraph &cfg = p.functions[0].cfg.value();
     const Dominance &dt = cfg.dominance(Dominance::Kind::DOM);
 
     static const Node &f = Node(6, "!f", std::vector<Node>());
@@ -331,7 +331,7 @@ void testPostDominance1(void) {
             (!3 ((ret void))))))
     )");
 
-    const ControlFlowGraph &cfg = ControlFlowGraph(p.functions[0].body.value());
+    const ControlFlowGraph &cfg = p.functions[0].cfg.value();
     const Dominance &pdt = cfg.dominance(Dominance::Kind::POSTDOM);
 
     static const Node &n0 = Node(0, "!0", std::vector<Node>());
@@ -375,7 +375,7 @@ void testPostDominance2(void) {
             (!3 ((ret void))))))
     )");
 
-    const ControlFlowGraph &cfg = ControlFlowGraph(p.functions[0].body.value());
+    const ControlFlowGraph &cfg = p.functions[0].cfg.value();
     const Dominance &pdt = cfg.dominance(Dominance::Kind::POSTDOM);
 
     static const Node &n0 = Node(0, "!0", std::vector<Node>());
@@ -422,7 +422,7 @@ void testPostDominance3(void) {
             (!z ((ret void))))))
     )");
 
-    const ControlFlowGraph &cfg = ControlFlowGraph(p.functions[0].body.value());
+    const ControlFlowGraph &cfg = p.functions[0].cfg.value();
     const Dominance &pdt = cfg.dominance(Dominance::Kind::POSTDOM);
 
     static const Node &na = Node(0, "!a", std::vector<Node>());

@@ -1,4 +1,5 @@
 #include "SVFIR/Ast.h"
+#include "SVFIR/Validation.h"
 
 namespace SVFIR {
 
@@ -72,6 +73,45 @@ bool Signature::operator==(const Signature &y) const {
 
 bool Signature::operator!=(const Signature &y) const {
     return !(*this == y);
+}
+
+Function::Function(
+    const Id &id,
+    const std::vector<Param> &params,
+    const Signature &sig,
+    const std::optional<FunctionBody> &body,
+    const MaybeMetadata &md,
+    const Span &span
+) :
+    span(span),
+    id(id),
+    params(params),
+    sig(sig),
+    body(body),
+    md(md),
+    cfg(body.has_value() ? mkCfg(body.value()) : std::nullopt)
+{ }
+
+Function::Function(const Function &fn, const FunctionBody &body)
+:
+    span(fn.span),
+    id(fn.id),
+    params(fn.params),
+    sig(fn.sig),
+    body(body),
+    md(fn.md),
+    // The body changed so the CFG has too.
+    cfg(mkCfg(body))
+{ }
+
+std::optional<ControlFlowGraph> Function::mkCfg(const FunctionBody &body)
+{
+    const bool reqMet =
+        !checkDuplicateBlocks_(body).has_value() &&
+        !checkUndeclaredBlocks_(body).has_value() &&
+        !checkTerminatingStmts_(body).has_value();
+    if (reqMet) { return ControlFlowGraph(body); }
+    else { return std::nullopt; }
 }
 
 std::vector<Id> valIds(const Val &val) {

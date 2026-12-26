@@ -5,10 +5,13 @@
 #include <unordered_set>
 #include <vector>
 
-#include "SVFIR/Ast.h"
 #include "SVFIR/Index.h"
 
 namespace SVFIR {
+
+// Cyclic-dependency with Ast.h, thus duplicated here. The compiler will
+// complain if they come out of sync, so it's okay, whatever.
+using Name = std::string;
 
 struct ControlFlowGraph;
 

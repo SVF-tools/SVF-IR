@@ -80,10 +80,12 @@ std::optional<Err> _checkDuplicateLocalDecs(const Function &fn) {
 }
 
 // checkPhiStmtArgs ////////////////////////////////////////////////////////////
-std::optional<Err> _checkPhiStmtArgs(const FunctionBody &bbs) {
-    const ControlFlowGraph &cfg = ControlFlowGraph(bbs);
-    for (Index i = 0; i < bbs.size(); ++i) {
-        const BasicBlock &bb = bbs[i];
+std::optional<Err> _checkPhiStmtArgs(
+    const ControlFlowGraph &cfg,
+    const FunctionBody &body
+) {
+    for (Index i = 0; i < body.size(); ++i) {
+        const BasicBlock &bb = body[i];
         for (const Statement &s : bb.stmts) {
             if (is<PhiStmt>(s)) {
                 const PhiStmt &phi = get<PhiStmt>(s);
@@ -98,7 +100,7 @@ std::optional<Err> _checkPhiStmtArgs(const FunctionBody &bbs) {
                 // predecessors but good errors would be hard.
                 std::unordered_set<Name> preds;
                 for (const Index pi : cfg.nodes[i].inEdges) {
-                    preds.insert(bbs[pi].id.name);
+                    preds.insert(body[pi].id.name);
                 }
 
                 std::unordered_set<Name> seen;
@@ -176,66 +178,74 @@ std::unordered_map<Name, StmtLoc> _localDefSites(const FunctionBody &bbs) {
     return defs;
 }
 
-std::optional<Err> _checkLocalDefBeforeUse(
-    const FunctionBody &bbs,
-    const std::unordered_set<Name> &params
-) {
-    const std::unordered_map<Name, StmtLoc> &defs = _localDefSites(bbs);
-    const ControlFlowGraph &cfg = ControlFlowGraph(bbs);
-    const Dominance &dt = cfg.dominance(Dominance::Kind::DOM);
+std::optional<Err> _checkLocalDefBeforeUse(const Function &fn) {
+    if (!fn.isOpaque()) {
+        std::unordered_set<Name> params;
+        for (const Param &param : fn.params) { params.insert(param.id.name); }
+        const std::vector<BasicBlock> &bbs = fn.body.value();
 
-    for (Index bbi = 0; bbi < bbs.size(); ++bbi) {
-        const BasicBlock &bb = bbs[bbi];
-        for (Index si = 0; si < bb.stmts.size(); ++si) {
-            const Statement &s = bb.stmts[si];
-            const StmtLoc &sl = StmtLoc(bbi, si);
-            const std::vector<Id> &uses = usedVars(s);
+        const std::unordered_map<Name, StmtLoc> &defs = _localDefSites(bbs);
+        const ControlFlowGraph &cfg = fn.cfg.value();
+        const Dominance &dt = cfg.dominance(Dominance::Kind::DOM);
 
-            if (!is<PhiStmt>(s)) {
-                for (const Id &u : uses) {
-                    if (
-                        u.isLocal() &&
-                        params.find(u.name) == params.cend() &&
-                        (
-                            defs.find(u.name) == defs.cend() ||
-                            !sl.after(dt, defs.at(u.name))
-                        )
-                    ) {
-                        return Err(
-                            "Local variable '" + u.name + "' used "
-                            "before definition in '" + pretty(s) + "'.",
-                            span(u)
-                        );
+        for (Index bbi = 0; bbi < bbs.size(); ++bbi) {
+            const BasicBlock &bb = bbs[bbi];
+            for (Index si = 0; si < bb.stmts.size(); ++si) {
+                const Statement &s = bb.stmts[si];
+                const StmtLoc &sl = StmtLoc(bbi, si);
+                const std::vector<Id> &uses = usedVars(s);
+
+                if (!is<PhiStmt>(s)) {
+                    for (const Id &u : uses) {
+                        if (
+                            u.isLocal() &&
+                            params.find(u.name) == params.cend() &&
+                            (
+                                defs.find(u.name) == defs.cend() ||
+                                !sl.after(dt, defs.at(u.name))
+                            )
+                        ) {
+                            return Err(
+                                "Local variable '" + u.name + "' used "
+                                "before definition in '" + pretty(s) + "'.",
+                                span(u)
+                            );
+                        }
                     }
-                }
-            } else {
-                insist(is<PhiStmt>(s));
-                const PhiStmt &phi = get<PhiStmt>(s);
+                } else {
+                    insist(is<PhiStmt>(s));
+                    const PhiStmt &phi = get<PhiStmt>(s);
 
-                // There is one argument for each predecessor
-                // (checkPhiStmtArgs). We need their indexes to check dominance.
-                std::unordered_map<Name, Index> preds;
-                for (const Index pred : cfg.nodes[bbi].inEdges) {
-                    preds[cfg.nodes[pred].name] = pred;
-                }
+                    // There is one argument for each predecessor
+                    // (checkPhiStmtArgs). We need their indexes to check
+                    // dominance.
+                    std::unordered_map<Name, Index> preds;
+                    for (const Index pred : cfg.nodes[bbi].inEdges) {
+                        preds[cfg.nodes[pred].name] = pred;
+                    }
 
-                for (const PhiStmt::Arg &arg : phi.args) {
-                    if (is<Id>(arg.val) && get<Id>(arg.val).isLocal()) {
-                        const Id &var = get<Id>(arg.val);
-                        const Index pi = preds.at(arg.pred.name);
-                        // The use is in this block, not pred, so we check that
-                        // we are either defined *in* pred or some dominator of
-                        // pred. If it's a parameter of course, no problem.
-                        if (params.find(var.name) == params.cend()) {
-                            const StmtLoc &dl = defs.at(var.name);
-                            if (pi != dl.block && !dt.dominates(dl.block ,pi)) {
-                                return Err(
-                                    "Local variable '" + var.name + "' in phi "
-                                    "argument was not defined in or strictly "
-                                    "before predecessor '" + arg.pred.name +
-                                    "'.",
-                                    arg.span
-                                );
+                    for (const PhiStmt::Arg &arg : phi.args) {
+                        if (is<Id>(arg.val) && get<Id>(arg.val).isLocal()) {
+                            const Id &var = get<Id>(arg.val);
+                            const Index pi = preds.at(arg.pred.name);
+                            // The use is in this block, not pred, so we check
+                            // that we are either defined *in* pred or some
+                            // dominator of pred. If it's a parameter of course,
+                            // no problem.
+                            if (params.find(var.name) == params.cend()) {
+                                const StmtLoc &dl = defs.at(var.name);
+                                if (
+                                    pi != dl.block &&
+                                    !dt.dominates(dl.block ,pi)
+                                ) {
+                                    return Err(
+                                        "Local variable '" + var.name + "' in "
+                                        "phi argument was not defined in or "
+                                        "strictly before predecessor '" +
+                                        arg.pred.name + "'.",
+                                        arg.span
+                                    );
+                                }
                             }
                         }
                     }
@@ -281,7 +291,7 @@ std::optional<Err> checkDuplicateBlocks_(const FunctionBody &body) {
 
 std::optional<Err> checkDuplicateBlocks(const Program &p) {
     for (const Function &fn : p.functions) {
-        if (fn.body.has_value()) {
+        if (!fn.isOpaque()) {
             const std::optional<Err> &e =
                 checkDuplicateBlocks_(fn.body.value());
             if (e.has_value()) { return e; }
@@ -409,8 +419,10 @@ std::optional<Err> checkUndeclaredBlocks(const Program &p) {
 
 std::optional<Err> checkPhiStmtArgs(const Program &p) {
     for (const Function &fn : p.functions) {
-        if (!fn.isOpaque()) {
-            const std::optional<Err> &pe = _checkPhiStmtArgs(fn.body.value());
+        if (fn.body.has_value()) {
+            const std::optional<Err> &pe =
+                // CFG okay because of pass dependencies.
+                _checkPhiStmtArgs(fn.cfg.value(), fn.body.value());
             if (pe.has_value()) { return pe.value(); }
         }
     }
@@ -437,16 +449,8 @@ std::optional<Err> checkLocalDefBeforeUse(const Program &p) {
     }
 
     for (const Function &fn : p.functions) {
-        if (!fn.isOpaque()) {
-            std::unordered_set<Name> params;
-            for (const Param &param : fn.params) {
-                params.insert(param.id.name);
-            }
-
-            const std::optional<Err> &e =
-                _checkLocalDefBeforeUse(fn.body.value(), params);
-            if (e.has_value()) { return e.value(); }
-        }
+        const std::optional<Err> &e = _checkLocalDefBeforeUse(fn);
+        if (e.has_value()) { return e.value(); }
     }
 
     return std::nullopt;
