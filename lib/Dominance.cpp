@@ -257,6 +257,8 @@ Dominance::Dominance(const ControlFlowGraph &cfg, const Kind kind)
 bool Dominance::dominates(const Index x, const Index y) const {
     insist(x < tour.arrival.size() && y < tour.arrival.size());
 
+    if (x == y) { return true; }
+
     for (const Node &u : unreachables) {
         if (u.id == x || u.id == y) { return false; }
     }

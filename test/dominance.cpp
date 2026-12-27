@@ -70,8 +70,9 @@ void testDominance1(void) {
     TEST(dt.dominates(1, 3));
     TEST(dt.dominates(2, 3));
 
-    TEST(!dt.dominates(2, 2));
-    TEST(!dt.dominates(1, 1));
+    TEST(dt.dominates(2, 2));
+    TEST(dt.dominates(1, 1));
+
     TEST(!dt.dominates(1, 0));
     TEST(!dt.dominates(3, 1));
 }
@@ -131,7 +132,12 @@ void testDominance2(void) {
     TEST(dt.dominates(2, 3));
     TEST(dt.dominates(2, 4));
 
-    TEST(!dt.dominates(0, 0));
+    TEST(dt.dominates(0, 0));
+    TEST(dt.dominates(1, 1));
+    TEST(dt.dominates(2, 2));
+    TEST(dt.dominates(3, 3));
+    TEST(dt.dominates(4, 4));
+
     TEST(!dt.dominates(1, 2));
     TEST(!dt.dominates(1, 3));
     TEST(!dt.dominates(1, 4));
@@ -176,12 +182,13 @@ void testDominance3(void) {
     });
     TEST(dt.frontiers == ef);
 
-    TEST(!dt.dominates(0, 0));
+    TEST(dt.dominates(0, 0));
+    TEST(dt.dominates(1, 1));
+    TEST(dt.dominates(2, 2));
+
     TEST(!dt.dominates(0, 1));
     TEST(!dt.dominates(0, 2));
-    TEST(!dt.dominates(1, 1));
     TEST(!dt.dominates(1, 2));
-    TEST(!dt.dominates(2, 2));
     TEST(!dt.dominates(1, 0));
     TEST(!dt.dominates(2, 0));
     TEST(!dt.dominates(2, 1));
@@ -229,14 +236,15 @@ void testDominance4(void) {
 
     TEST(dt.dominates(0, 2));
 
-    TEST(!dt.dominates(0, 0));
+    TEST(dt.dominates(0, 0));
+    TEST(dt.dominates(1, 1));
+    TEST(dt.dominates(2, 2));
+    TEST(dt.dominates(3, 3));
+
     TEST(!dt.dominates(0, 1));
     TEST(!dt.dominates(0, 3));
-    TEST(!dt.dominates(1, 1));
     TEST(!dt.dominates(1, 2));
     TEST(!dt.dominates(1, 3));
-    TEST(!dt.dominates(2, 2));
-    TEST(!dt.dominates(3, 3));
     TEST(!dt.dominates(1, 0));
     TEST(!dt.dominates(2, 0));
     TEST(!dt.dominates(2, 1));
@@ -334,10 +342,11 @@ void testPostDominance1(void) {
     TEST(pdt.dominates(2, 0));
     TEST(pdt.dominates(1, 0));
 
-    TEST(!pdt.dominates(0, 0));
-    TEST(!pdt.dominates(1, 1));
-    TEST(!pdt.dominates(2, 2));
-    TEST(!pdt.dominates(3, 3));
+    TEST(pdt.dominates(0, 0));
+    TEST(pdt.dominates(1, 1));
+    TEST(pdt.dominates(2, 2));
+    TEST(pdt.dominates(3, 3));
+
     TEST(!pdt.dominates(0, 1));
     TEST(!pdt.dominates(0, 2));
     TEST(!pdt.dominates(0, 3));
@@ -375,13 +384,14 @@ void testPostDominance2(void) {
     TEST(pdt.dominates(3, 1));
     TEST(pdt.dominates(3, 0));
 
+    TEST(pdt.dominates(0, 0));
+    TEST(pdt.dominates(1, 1));
+    TEST(pdt.dominates(2, 2));
+    TEST(pdt.dominates(3, 3));
+
     TEST(!pdt.dominates(2, 1));
     TEST(!pdt.dominates(2, 0));
     TEST(!pdt.dominates(1, 0));
-    TEST(!pdt.dominates(0, 0));
-    TEST(!pdt.dominates(1, 1));
-    TEST(!pdt.dominates(2, 2));
-    TEST(!pdt.dominates(3, 3));
     TEST(!pdt.dominates(0, 1));
     TEST(!pdt.dominates(0, 2));
     TEST(!pdt.dominates(0, 3));
@@ -429,7 +439,14 @@ void testPostDominance3(void) {
     TEST(pdt.dominates(6, 4));
     TEST(pdt.dominates(1, 4));
 
-    TEST(!pdt.dominates(0, 0));
+    TEST(pdt.dominates(0, 0));
+    TEST(pdt.dominates(1, 1));
+    TEST(pdt.dominates(2, 2));
+    TEST(pdt.dominates(3, 3));
+    TEST(pdt.dominates(4, 4));
+    TEST(pdt.dominates(5, 5));
+    TEST(pdt.dominates(6, 6));
+
     TEST(!pdt.dominates(0, 1));
     TEST(!pdt.dominates(0, 2));
     TEST(!pdt.dominates(0, 3));
@@ -437,14 +454,12 @@ void testPostDominance3(void) {
     TEST(!pdt.dominates(0, 5));
     TEST(!pdt.dominates(0, 6));
     TEST(!pdt.dominates(1, 0));
-    TEST(!pdt.dominates(1, 1));
     TEST(!pdt.dominates(1, 2));
     TEST(!pdt.dominates(1, 3));
     TEST(!pdt.dominates(1, 5));
     TEST(!pdt.dominates(1, 6));
     TEST(!pdt.dominates(2, 0));
     TEST(!pdt.dominates(2, 1));
-    TEST(!pdt.dominates(2, 2));
     TEST(!pdt.dominates(2, 3));
     TEST(!pdt.dominates(2, 4));
     TEST(!pdt.dominates(2, 5));
@@ -452,7 +467,6 @@ void testPostDominance3(void) {
     TEST(!pdt.dominates(3, 0));
     TEST(!pdt.dominates(3, 1));
     TEST(!pdt.dominates(3, 2));
-    TEST(!pdt.dominates(3, 3));
     TEST(!pdt.dominates(3, 4));
     TEST(!pdt.dominates(3, 5));
     TEST(!pdt.dominates(3, 6));
@@ -460,7 +474,6 @@ void testPostDominance3(void) {
     TEST(!pdt.dominates(4, 1));
     TEST(!pdt.dominates(4, 2));
     TEST(!pdt.dominates(4, 3));
-    TEST(!pdt.dominates(4, 4));
     TEST(!pdt.dominates(4, 5));
     TEST(!pdt.dominates(4, 6));
     TEST(!pdt.dominates(5, 0));
@@ -468,6 +481,5 @@ void testPostDominance3(void) {
     TEST(!pdt.dominates(5, 2));
     TEST(!pdt.dominates(5, 3));
     TEST(!pdt.dominates(5, 4));
-    TEST(!pdt.dominates(5, 5));
     TEST(!pdt.dominates(5, 6));
 }
