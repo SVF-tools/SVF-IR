@@ -15,22 +15,7 @@ using namespace SVFIR;
 namespace SVFIR {
 
 bool operator==(const Dominance::Node &x, const Dominance::Node &y) {
-    bool a = x.id == y.id && x.name == y.name && x.children == y.children;
-    return a;
-}
-
-bool operator==(
-    const std::vector<Dominance::Node> &xs,
-    const std::vector<Dominance::Node> &ys
-) {
-    if (xs.size() != ys.size()) { return false; }
-    else {
-        for (size_t i = 0; i < xs.size(); ++i) {
-            if (!(xs[i] == ys[i])) { return false; }
-        }
-        return true;
-    }
-    unreachable();
+    return x.id == y.id && x.name == y.name && x.children == y.children;
 }
 
 }  // namespace SVFIR
