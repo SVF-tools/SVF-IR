@@ -50,7 +50,8 @@ In `include/SVFIR`:
 * `AstHelpers.h`. Conveniences for working with the AST.
 * `Statements.h`. Conveniences for working with statements.
 * `ControlFlowGraph.h`. Intra-procedural control flow graphs. Includes
-  dominance information (declared in `Dominance.h`).
+  dominance information (declared in `Dominance.h`) and natural loop
+  information (declared in `Loops.h`).
 * `UnifyReturns.h`. Combine returns in functions with `unifyReturns`.
 * `Validation.h`. Type checking and symbol table construction. Unlikely
   to be need directly.
