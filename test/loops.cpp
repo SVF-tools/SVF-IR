@@ -37,7 +37,7 @@ void testLoops1(void) {
             (!2 ((ret void))))))
     )");
 
-    const LoopForest &alf = LoopForest(p.functions[0].cfg.value());
+    const LoopForest &alf = p.functions[0].cfg.value().loops();
     TEST(alf.roots.empty());
 }
 
@@ -55,7 +55,7 @@ void testLoops2(void) {
             (!3 ((br !1))))))
     )");
 
-    const LoopForest &alf = LoopForest(p.functions[0].cfg.value());
+    const LoopForest &alf = p.functions[0].cfg.value().loops();
     const std::vector<Loop> &er =
         {Loop(Block(1, "!1"), {Block(2, "!2"), Block(3, "!3")}, {})};
     TEST(alf.roots == er);
@@ -76,7 +76,7 @@ void testLoops3(void) {
             (!4 ((br !3))))))
     )");
 
-    const LoopForest &alf = LoopForest(p.functions[0].cfg.value());
+    const LoopForest &alf = p.functions[0].cfg.value().loops();
     const std::vector<Loop> &er = {
         Loop(Block(1, "!1"), {}, {}),
         Loop(Block(2, "!2"), {}, {}),
@@ -100,7 +100,7 @@ void testLoops4(void) {
             (!4 ((brif (i8 1) !3 !1))))))
     )");
 
-    const LoopForest &alf = LoopForest(p.functions[0].cfg.value());
+    const LoopForest &alf = p.functions[0].cfg.value().loops();
 
     const Block &b1 = Block(1, "!1");
     const Block &b2 = Block(2, "!2");
@@ -135,7 +135,7 @@ void testLoops5(void) {
           )))
     )");
 
-    const LoopForest &alf = LoopForest(p.functions[0].cfg.value());
+    const LoopForest &alf = p.functions[0].cfg.value().loops();
 
     const Block &b1 = Block(1, "!1");
     const Block &b2 = Block(2, "!2");
@@ -177,7 +177,7 @@ void testLoops6(void) {
           )))
     )");
 
-    const LoopForest &alf = LoopForest(p.functions[0].cfg.value());
+    const LoopForest &alf = p.functions[0].cfg.value().loops();
 
     const Block &b1 = Block(1, "!1");
     const Block &b2 = Block(2, "!2");

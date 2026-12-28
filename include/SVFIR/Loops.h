@@ -7,8 +7,6 @@
 
 namespace SVFIR {
 
-struct ControlFlowGraph;
-
 using Name = std::string;
 
 /// A natural loop. Every loop is made up of basic blocks. We use Block
@@ -36,28 +34,33 @@ struct Loop {
     /// loops are excluded. Order is irrelevant.
     const std::vector<Loop> subloops;
 
+    const Block header(void) const;
+
+    std::string toString(void) const;
+
+    // It is LoopForest's business to construct Loops.
     Loop(
-        // That this is a separate field guarantees blocks will be non-empty and
-        // that the header (the caller chooses, alas) will be the first element.
+        // That this is a separate argument guarantees blocks will be non-empty
+        // and that the header (the caller chooses, alas) will be the first
+        // element.
         const Block header,
         // All non-header blocks in this loop.
         const std::vector<Block> &remainingBlocks,
         const std::vector<Loop> &subloops
     );
-
-    const Block header(void) const;
-
-    std::string toString(void) const;
 };
 
 /// Collection of outermost disjoint natural loops in a control flow graph.
 struct LoopForest {
+    friend struct ControlFlowGraph;
+
     /// Disjoint outermost loops.
     const std::vector<Loop> roots;
 
-    LoopForest(const ControlFlowGraph &);
-
     std::string toString(void) const;
+
+private:
+    LoopForest(const struct ControlFlowGraph &);
 };
 
 }  // namespace SVFIR

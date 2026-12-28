@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "SVFIR/Dominance.h"
+#include "SVFIR/Loops.h"
 #include "SVFIR/Index.h"
 
 namespace SVFIR {
@@ -77,6 +78,10 @@ struct ControlFlowGraph {
     /// object is constructed and cached.
     const Dominance &dominance(const Dominance::Kind) const;
 
+    /// Natural loops. On the first call, the LoopForest object is computed
+    /// and cached permanently.
+    const LoopForest &loops(void) const;
+
     std::string toString(void) const;
 
 private:
@@ -94,6 +99,8 @@ private:
     mutable std::optional<Dominance> dom;
     /// Cached post-dominance.
     mutable std::optional<Dominance> postdom;
+    /// Cached loop information.
+    mutable std::optional<LoopForest> loops_;
 };
 
 }  // namespace SVFIR

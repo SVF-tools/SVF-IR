@@ -6,6 +6,7 @@
 #include "SVFIR/Contracts.h"
 #include "SVFIR/ControlFlowGraph.h"
 #include "SVFIR/Index.h"
+#include "SVFIR/Loops.h"
 #include "SVFIR/Variant.h"
 
 namespace {
@@ -98,6 +99,11 @@ const Dominance &ControlFlowGraph::dominance(const Dominance::Kind kind) const {
         if (!postdom.has_value()) { postdom.emplace(Dominance(*this, kind)); }
         return postdom.value();
     }
+}
+
+const LoopForest &ControlFlowGraph::loops(void) const {
+    if (!loops_.has_value()) { loops_.emplace(LoopForest(*this)); }
+    return loops_.value();
 }
 
 std::string ControlFlowGraph::Node::toString(void) const {
