@@ -130,6 +130,12 @@ std::vector<Loop> findRoots(const ControlFlowGraph &cfg) {
     return roots;
 }
 
+/// Is a block, represented by its ID only, in a list of blocks.
+bool hasBlock(const std::vector<Block> &blocks, const Index block) {
+    for (const Block &blk : blocks) { if (blk.id == block) { return true; } }
+    return false;
+}
+
 }  // Anonymous namespace
 
 namespace SVFIR {
@@ -178,6 +184,29 @@ std::string Loop::toString(void) const {
 }
 
 LoopForest::LoopForest(const ControlFlowGraph &cfg) : roots(findRoots(cfg)) { }
+
+std::optional<Loop> LoopForest::outermostLoop(const Index blk) const {
+    for (const Loop &l : roots) { if (hasBlock(l.blocks, blk)) { return l; } }
+    return std::nullopt;
+}
+
+std::optional<Loop> LoopForest::innermostLoop(const Index blk) const {
+    static const std::function<Loop (const Loop &, const Index)>
+    findInnermostLoop = [](const Loop &loop, const Index blk) {
+        insist(hasBlock(loop.blocks, blk));
+        for (const Loop &sl : loop.subloops) {
+            for (const Block &b : sl.blocks) {
+                if (b.id == blk) { return findInnermostLoop(sl, blk); }
+            }
+        }
+        return loop;
+    };
+
+    const std::optional<Loop> &ol = outermostLoop(blk);
+    if (ol.has_value()) { return findInnermostLoop(ol.value(), blk); }
+    else { return std::nullopt; }
+    unreachable();
+}
 
 std::string LoopForest::toString(void) const {
     std::string s;

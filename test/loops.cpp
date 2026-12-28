@@ -38,7 +38,16 @@ void testLoops1(void) {
     )");
 
     const LoopForest &alf = p.functions[0].cfg.value().loops();
+
     TEST(alf.roots.empty());
+
+    TEST(!alf.outermostLoop(0).has_value());
+    TEST(!alf.outermostLoop(1).has_value());
+    TEST(!alf.outermostLoop(2).has_value());
+
+    TEST(!alf.innermostLoop(0).has_value());
+    TEST(!alf.innermostLoop(1).has_value());
+    TEST(!alf.innermostLoop(2).has_value());
 }
 
 void testLoops2(void) {
@@ -58,7 +67,24 @@ void testLoops2(void) {
     const LoopForest &alf = p.functions[0].cfg.value().loops();
     const std::vector<Loop> &er =
         {Loop(Block(1, "!1"), {Block(2, "!2"), Block(3, "!3")}, {})};
+
     TEST(alf.roots == er);
+
+    TEST(!alf.outermostLoop(0).has_value());
+    TEST(alf.outermostLoop(1).has_value());
+    TEST(alf.outermostLoop(1).value() == er[0]);
+    TEST(alf.outermostLoop(2).has_value());
+    TEST(alf.outermostLoop(2).value() == er[0]);
+    TEST(alf.outermostLoop(3).has_value());
+    TEST(alf.outermostLoop(3).value() == er[0]);
+
+    TEST(!alf.innermostLoop(0).has_value());
+    TEST(alf.innermostLoop(1).has_value());
+    TEST(alf.innermostLoop(1).value() == er[0]);
+    TEST(alf.innermostLoop(2).has_value());
+    TEST(alf.innermostLoop(2).value() == er[0]);
+    TEST(alf.innermostLoop(3).has_value());
+    TEST(alf.innermostLoop(3).value() == er[0]);
 }
 
 void testLoops3(void) {
@@ -82,7 +108,24 @@ void testLoops3(void) {
         Loop(Block(2, "!2"), {}, {}),
         Loop(Block(3, "!3"), {Block(4, "!4")}, {})
     };
+
     TEST(alf.roots == er);
+
+    TEST(!alf.outermostLoop(0).has_value());
+    TEST(alf.outermostLoop(1).has_value());
+    TEST(alf.outermostLoop(1).value() == er[0]);
+    TEST(alf.outermostLoop(2).has_value());
+    TEST(alf.outermostLoop(2).value() == er[1]);
+    TEST(alf.outermostLoop(3).has_value());
+    TEST(alf.outermostLoop(3).value() == er[2]);
+
+    TEST(!alf.innermostLoop(0).has_value());
+    TEST(alf.innermostLoop(1).has_value());
+    TEST(alf.innermostLoop(1).value() == er[0]);
+    TEST(alf.innermostLoop(2).has_value());
+    TEST(alf.innermostLoop(2).value() == er[1]);
+    TEST(alf.innermostLoop(3).has_value());
+    TEST(alf.innermostLoop(3).value() == er[2]);
 }
 
 void testLoops4(void) {
@@ -110,7 +153,28 @@ void testLoops4(void) {
         Loop(b1, {b3, b4}, {Loop(b3, {b4}, {})}),
         Loop(b2, {}, {})
     };
+
     TEST(alf.roots == er);
+
+    TEST(!alf.outermostLoop(0).has_value());
+    TEST(alf.outermostLoop(1).has_value());
+    TEST(alf.outermostLoop(1).value() == er[0]);
+    TEST(alf.outermostLoop(2).has_value());
+    TEST(alf.outermostLoop(2).value() == er[1]);
+    TEST(alf.outermostLoop(3).has_value());
+    TEST(alf.outermostLoop(3).value() == er[0]);
+    TEST(alf.outermostLoop(4).has_value());
+    TEST(alf.outermostLoop(4).value() == er[0]);
+
+    TEST(!alf.innermostLoop(0).has_value());
+    TEST(alf.innermostLoop(1).has_value());
+    TEST(alf.innermostLoop(1).value() == er[0]);
+    TEST(alf.innermostLoop(2).has_value());
+    TEST(alf.innermostLoop(2).value() == er[1]);
+    TEST(alf.innermostLoop(3).has_value());
+    TEST(alf.innermostLoop(3).value() == er[0].subloops[0]);
+    TEST(alf.innermostLoop(4).has_value());
+    TEST(alf.innermostLoop(4).value() == er[0].subloops[0]);
 }
 
 void testLoops5(void) {
@@ -152,7 +216,52 @@ void testLoops5(void) {
         Loop(b3, {}, {}),
         Loop(b6, {b7, b8, b9}, {})
     };
+
     TEST(alf.roots == er);
+
+    TEST(!alf.outermostLoop(0).has_value());
+    TEST(alf.outermostLoop(1).has_value());
+    TEST(alf.outermostLoop(1).value() == er[0]);
+    TEST(alf.outermostLoop(2).has_value());
+    TEST(alf.outermostLoop(2).value() == er[0]);
+    TEST(alf.outermostLoop(3).has_value());
+    TEST(alf.outermostLoop(3).value() == er[1]);
+    TEST(alf.outermostLoop(4).has_value());
+    TEST(alf.outermostLoop(4).value() == er[0]);
+    TEST(alf.outermostLoop(5).has_value());
+    TEST(alf.outermostLoop(5).value() == er[0]);
+    TEST(alf.outermostLoop(6).has_value());
+    TEST(alf.outermostLoop(6).value() == er[2]);
+    TEST(alf.outermostLoop(7).has_value());
+    TEST(alf.outermostLoop(7).value() == er[2]);
+    TEST(alf.outermostLoop(8).has_value());
+    TEST(alf.outermostLoop(8).value() == er[2]);
+    TEST(alf.outermostLoop(9).has_value());
+    TEST(alf.outermostLoop(9).value() == er[2]);
+    TEST(alf.outermostLoop(10).has_value());
+    TEST(alf.outermostLoop(10).value() == er[0]);
+
+    TEST(!alf.innermostLoop(0).has_value());
+    TEST(alf.innermostLoop(1).has_value());
+    TEST(alf.innermostLoop(1).value() == er[0]);
+    TEST(alf.innermostLoop(2).has_value());
+    TEST(alf.innermostLoop(2).value() == er[0]);
+    TEST(alf.innermostLoop(3).has_value());
+    TEST(alf.innermostLoop(3).value() == er[1]);
+    TEST(alf.innermostLoop(4).has_value());
+    TEST(alf.innermostLoop(4).value() == er[0].subloops[0]);
+    TEST(alf.innermostLoop(5).has_value());
+    TEST(alf.innermostLoop(5).value() == er[0].subloops[0]);
+    TEST(alf.innermostLoop(6).has_value());
+    TEST(alf.innermostLoop(6).value() == er[2]);
+    TEST(alf.innermostLoop(7).has_value());
+    TEST(alf.innermostLoop(7).value() == er[2]);
+    TEST(alf.innermostLoop(8).has_value());
+    TEST(alf.innermostLoop(8).value() == er[2]);
+    TEST(alf.innermostLoop(9).has_value());
+    TEST(alf.innermostLoop(9).value() == er[2]);
+    TEST(alf.innermostLoop(10).has_value());
+    TEST(alf.innermostLoop(10).value() == er[0].subloops[0].subloops[0]);
 }
 
 void testLoops6(void) {
@@ -195,5 +304,48 @@ void testLoops6(void) {
         Loop(b4, {b5, bx}, {Loop(bx, {}, {})}),
         Loop(b6, {b7, b8, b9}, {Loop(b7, {}, {}), Loop(b8, {}, {})})
     };
+
     TEST(alf.roots == er);
+
+    TEST(!alf.outermostLoop(0).has_value());
+    TEST(alf.outermostLoop(1).has_value());
+    TEST(alf.outermostLoop(1).value() == er[0]);
+    TEST(!alf.outermostLoop(2).has_value());
+    TEST(alf.outermostLoop(3).has_value());
+    TEST(alf.outermostLoop(3).value() == er[1]);
+    TEST(alf.outermostLoop(4).has_value());
+    TEST(alf.outermostLoop(4).value() == er[2]);
+    TEST(alf.outermostLoop(5).has_value());
+    TEST(alf.outermostLoop(5).value() == er[2]);
+    TEST(alf.outermostLoop(6).has_value());
+    TEST(alf.outermostLoop(6).value() == er[3]);
+    TEST(alf.outermostLoop(7).has_value());
+    TEST(alf.outermostLoop(7).value() == er[3]);
+    TEST(alf.outermostLoop(8).has_value());
+    TEST(alf.outermostLoop(8).value() == er[3]);
+    TEST(alf.outermostLoop(9).has_value());
+    TEST(alf.outermostLoop(9).value() == er[3]);
+    TEST(alf.outermostLoop(10).has_value());
+    TEST(alf.outermostLoop(10).value() == er[2]);
+
+    TEST(!alf.innermostLoop(0).has_value());
+    TEST(alf.innermostLoop(1).has_value());
+    TEST(alf.innermostLoop(1).value() == er[0]);
+    TEST(!alf.innermostLoop(2).has_value());
+    TEST(alf.innermostLoop(3).has_value());
+    TEST(alf.innermostLoop(3).value() == er[1]);
+    TEST(alf.innermostLoop(4).has_value());
+    TEST(alf.innermostLoop(4).value() == er[2]);
+    TEST(alf.innermostLoop(5).has_value());
+    TEST(alf.innermostLoop(5).value() == er[2]);
+    TEST(alf.innermostLoop(6).has_value());
+    TEST(alf.innermostLoop(6).value() == er[3]);
+    TEST(alf.innermostLoop(7).has_value());
+    TEST(alf.innermostLoop(7).value() == er[3].subloops[0]);
+    TEST(alf.innermostLoop(8).has_value());
+    TEST(alf.innermostLoop(8).value() == er[3].subloops[1]);
+    TEST(alf.innermostLoop(9).has_value());
+    TEST(alf.innermostLoop(9).value() == er[3]);
+    TEST(alf.innermostLoop(10).has_value());
+    TEST(alf.innermostLoop(10).value() == er[2].subloops[0]);
 }

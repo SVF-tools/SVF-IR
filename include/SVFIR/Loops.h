@@ -21,6 +21,7 @@ using Name = std::string;
 struct Loop {
     struct Block {
         const Index id;
+        // For debugging etc. Not a key.
         const Name name;
         Block(const Index id, const Name &name) : id(id), name(name) { }
         std::string toString(void) const;
@@ -56,6 +57,12 @@ struct LoopForest {
 
     /// Disjoint outermost loops.
     const std::vector<Loop> roots;
+
+    /// Outermost loop for the given block, if any.
+    std::optional<Loop> outermostLoop(const Index) const;
+
+    /// Innermost loop for the given block, if any.
+    std::optional<Loop> innermostLoop(const Index) const;
 
     std::string toString(void) const;
 
