@@ -9,7 +9,6 @@
 #include "SVFIR/AstHelpers.h"
 #include "SVFIR/Contracts.h"
 #include "SVFIR/ControlFlowGraph.h"
-#include "SVFIR/DominatorTree.h"
 #include "SVFIR/Err.h"
 #include "SVFIR/Index.h"
 #include "SVFIR/Pretty.h"
@@ -134,11 +133,11 @@ private:
     SymbolTable::TypeMap _types;
     /// Function we're typing.
     const Function &fn;
-    const std::unordered_map<Name, FnSig> &sigs;
+    const std::unordered_map<Name, Signature> &sigs;
 
 public:
     /// Lifetime must be within that of fn and sigs.
-    Typer(const Function &fn, const std::unordered_map<Name, FnSig> &sigs)
+    Typer(const Function &fn, const std::unordered_map<Name, Signature> &sigs)
     : fn(fn), sigs(sigs) {
         for (const Param &param : fn.params) {
             assignType(param.id.name, param.type);
@@ -329,11 +328,11 @@ public:
     std::optional<Err> operator()(const RetStmt &ret) {
         if (ret.val.has_value()) {
             const Type &rt = valType(ret.val.value());
-            if (rt != fn.type) {
+            if (rt != fn.sig.ret) {
                 return Err(
                     "Attempt to return a '" + pretty(rt) + " from function '" +
-                    fn.id.name + "' which returns a '" + pretty(fn.type) + "' "
-                    "at '" + pretty(ret) + "'.",
+                    fn.id.name + "' which returns a '" + pretty(fn.sig.ret) +
+                    "' at '" + pretty(ret) + "'.",
                     span(ret)
                 );
             }
@@ -527,19 +526,17 @@ private:
     /// containing statement and what is a description of what pv represents.
     /// Both are used for error messages.
     std::optional<Err> checkPVal(
-        const PVal &pv,
+        const Val &pv,
         const Statement &s,
         const std::string &what
     ) {
-        if (is<Id>(pv)) {
-            const Type &t = valType(get<Id>(pv));
-            if (!is<PtrType>(t)) {
-                return Err(
-                    "Expected " + what + " to be of pointer type, not a '" +
-                    pretty(t) + "' in '" + pretty(s) + "'.",
-                    span(pv)
-                );
-            }
+        const Type &t = valType(pv);
+        if (!is<PtrType>(t)) {
+            return Err(
+                "Expected " + what + " to be of pointer type, not a '" +
+                pretty(t) + "' in '" + pretty(s) + "'.",
+                span(pv)
+            );
         }
 
         return std::nullopt;
@@ -549,19 +546,17 @@ private:
     /// containing statement and what is a description of what iv represents.
     /// Both are used for error messages.
     std::optional<Err> checkIVal(
-        const IVal &iv,
+        const Val &iv,
         const Statement &s,
         const std::string &what
     ) {
-        if (is<Id>(iv)) {
-            const Type &t = valType(get<Id>(iv));
-            if (!is<PtrType>(t)) {
-                return Err(
-                    "Expected " + what + " to be of pointer type, not a '" +
-                    pretty(t) + "' in '" + pretty(s) + "'.",
-                    span(iv)
-                );
-            }
+        const Type &t = valType(iv);
+        if (!is<IntType>(t)) {
+            return Err(
+                "Expected " + what + " to be of integer type, not a '" +
+                pretty(t) + "' in '" + pretty(s) + "'.",
+                span(iv)
+            );
         }
 
         return std::nullopt;
@@ -596,10 +591,10 @@ std::vector<Index> _defUseBlockOrder(const Function &fn) {
     std::vector<Index> order;
     if (fn.isOpaque()) { return order; }
 
-    using Node = DominatorTree::Node;
+    using Node = Dominance::Node;
 
-    const ControlFlowGraph &cfg = ControlFlowGraph(fn.body.value());
-    const DominatorTree &dt = DominatorTree(cfg, DominatorTree::Kind::DOM);
+    const ControlFlowGraph &cfg = fn.cfg.value();
+    const Dominance &dt = cfg.dominance(Dominance::Kind::DOM);
 
     const std::function<void(const Node &)> visit =
     [&order, &visit](const Node &n) {
@@ -607,7 +602,7 @@ std::vector<Index> _defUseBlockOrder(const Function &fn) {
         for (const Node &c : n.children) { visit(c); }
     };
 
-    visit(dt.root);
+    visit(dt.tree);
     for (const Node &u : dt.unreachables) { order.push_back(u.id); }
 
     return order;
@@ -617,7 +612,7 @@ Result<SymbolTable> buildSymbolTable(const Program &p) {
     SymbolTable::SigMap sigs;
     for (const Function &fn : p.functions) {
         insist(sigs.count(fn.id.name) == 0);
-        sigs.insert({fn.id.name, FnSig(fn)});
+        sigs.insert({fn.id.name, fn.sig});
     }
 
     SymbolTable::FnTables fnTables;
@@ -656,10 +651,10 @@ Result<TypedProgram> TypedProgram::typeProgram(const Program &p) {
         p,
         {
             checkConstantTypes,
-            checkTerminatingStmts,
-            checkVarargStmts,
             checkDuplicateBlocks,
             checkUndeclaredBlocks,
+            checkTerminatingStmts,
+            checkVarargStmts,
             checkEntryPredecessors,
             checkDuplicateVars,
             checkPhiStmtArgs,

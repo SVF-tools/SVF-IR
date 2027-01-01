@@ -59,7 +59,7 @@ std::vector<Val> operands(const Statement &s) {
         }
     } else if (is<CallStmt>(s)) {
         const CallStmt &call = get<CallStmt>(s);
-        if (is<Id>(call.callee)) { vals.push_back(get<Id>(call.callee)); }
+        vals.push_back(call.callee);
         for (const Val &arg : call.args) { vals.push_back(arg); }
     } else if (is<RetStmt>(s)) {
         const RetStmt &ret = get<RetStmt>(s);
@@ -67,15 +67,15 @@ std::vector<Val> operands(const Statement &s) {
     } else if (is<BrifStmt>(s)) { vals.push_back(get<BrifStmt>(s).cond); }
     else if (is<LoadStmt>(s)) {
         const LoadStmt &load = get<LoadStmt>(s);
-        if (is<Id>(load.src)) { vals.push_back(get<Id>(load.src)); }
+        vals.push_back(load.src);
     } else if (is<StoreStmt>(s)) {
         const StoreStmt &store = get<StoreStmt>(s);
         vals.push_back(store.val);
-        if (is<Id>(store.dst)) { vals.push_back(get<Id>(store.dst)); }
+        vals.push_back(store.dst);
     } else if (is<FieldStmt>(s)) {
         const FieldStmt &field = get<FieldStmt>(s);
-        if (is<Id>(field.src)) { vals.push_back(get<Id>(field.src)); }
-        if (is<Id>(field.index)) { vals.push_back(get<Id>(field.index)); }
+        vals.push_back(field.src);
+        vals.push_back(field.index);
     } else if (is<BitCastStmt>(s)) { vals.push_back(get<BitCastStmt>(s).val); }
     else if (is<ConvertStmt>(s)) { vals.push_back(get<ConvertStmt>(s).val); }
     else if (is<BinaryOpStmt>(s)) {
@@ -85,9 +85,7 @@ std::vector<Val> operands(const Statement &s) {
     } else if (is<UnaryOpStmt>(s)) { vals.push_back(get<UnaryOpStmt>(s).val); }
     else if (is<VarargStmt>(s)) {
         const VarargStmt &vararg = get<VarargStmt>(s);
-        if (is<Id>(vararg.index)) {
-            vals.push_back(Val(get<Id>(vararg.index)));
-        }
+        vals.push_back(vararg.index);
     } else {
         // Nothing used.
         insist(is<AllocStmt>(s) || is<BrStmt>(s) || is<BlackholeStmt>(s));

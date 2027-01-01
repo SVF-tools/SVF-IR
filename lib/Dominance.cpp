@@ -4,13 +4,13 @@
 
 #include "SVFIR/Ast.h"
 #include "SVFIR/Contracts.h"
-#include "SVFIR/DominatorTree.h"
+#include "SVFIR/ControlFlowGraph.h"
 #include "SVFIR/Index.h"
 
 namespace {
 
 using namespace SVFIR;
-using Node = DominatorTree::Node;
+using Node = Dominance::Node;
 
 /// This structure contains means to interpret the CFG appropriately for
 /// calculating a dominator or post-dominator tree. This must be used when
@@ -22,7 +22,7 @@ using Node = DominatorTree::Node;
 /// This avoids the need for either a separate implementation of the
 /// construction algorithm or preparation/modification of the CFG beforehand.
 struct CFGInterpreter {
-    using Kind = DominatorTree::Kind;
+    using Kind = Dominance::Kind;
     using CFGNode = ControlFlowGraph::Node;
 
     CFGInterpreter(const Kind kind)
@@ -170,7 +170,7 @@ std::vector<Index> calculateIDoms(
 }
 
 /// Construct cfg's dominator tree, returns the root.
-DominatorTree::Node build(
+Dominance::Node build(
     const ControlFlowGraph &cfg,
     const std::vector<Index> &idoms,
     const CFGInterpreter &ci
@@ -229,7 +229,7 @@ std::vector<Node> unreachableNodes(
     return unreachables;
 }
 
-unsigned int countNodes(const DominatorTree::Node &root) {
+unsigned int countNodes(const Dominance::Node &root) {
     // 1 for root itself.
     unsigned int sum = 1;
     for (const Node &c : root.children) { sum += countNodes(c); }
@@ -255,21 +255,24 @@ std::string dotSubtree(const Node &n) {
 
 namespace SVFIR {
 
-DominatorTree::DominatorTree(const ControlFlowGraph &cfg, const Kind kind)
+Dominance::Dominance(const ControlFlowGraph &cfg, const Kind kind)
 :
     kind(kind),
     idoms(calculateIDoms(cfg, CFGInterpreter(kind))),
-    root(build(cfg, idoms, CFGInterpreter(kind))),
+    tree(build(cfg, idoms, CFGInterpreter(kind))),
     unreachables(unreachableNodes(cfg, CFGInterpreter(kind))),
-    tour(mkTour())
+    tour(mkTour()),
+    frontiers(mkFrontiers(cfg))
 {
     // It'll be checked in helpers, but it's nice to document.
     insist(!cfg.nodes.empty());
     insist(kind != Kind::POSTDOM || cfg.uniqueExit().has_value());
 }
 
-bool DominatorTree::dominates(const Index x, const Index y) const {
+bool Dominance::dominates(const Index x, const Index y) const {
     insist(x < tour.arrival.size() && y < tour.arrival.size());
+
+    if (x == y) { return true; }
 
     for (const Node &u : unreachables) {
         if (u.id == x || u.id == y) { return false; }
@@ -280,7 +283,7 @@ bool DominatorTree::dominates(const Index x, const Index y) const {
         tour.withdrawal[x] > tour.withdrawal[y];
 }
 
-std::optional<Index> DominatorTree::idom(const Index i) const {
+std::optional<Index> Dominance::idom(const Index i) const {
     insist(i < idoms.size());
     const Index idom = idoms[i];
     if (idom == NO_INDEX) { return std::nullopt; }
@@ -288,9 +291,9 @@ std::optional<Index> DominatorTree::idom(const Index i) const {
     unreachable();
 }
 
-DominatorTree::Tour DominatorTree::mkTour(void) const {
+Dominance::Tour Dominance::mkTour(void) const {
     using Timestamp = Tour::Timestamp;
-    const unsigned int nodes = countNodes(root) + unreachables.size();
+    const unsigned int nodes = countNodes(tree) + unreachables.size();
     std::vector<Timestamp> arrival(nodes, -1);
     std::vector<Timestamp> withdrawal(nodes, -1);
 
@@ -303,12 +306,70 @@ DominatorTree::Tour DominatorTree::mkTour(void) const {
         return ts;
     };
 
-    visit(root, -1);
+    visit(tree, -1);
 
     return Tour(arrival, withdrawal);
 }
 
-std::string DominatorTree::toString(void) const {
+/// "A Simple, Fast Dominance Algorithm" -- Cooper, Harvey, Kennedy (p. 9).
+std::vector<std::unordered_set<Index>> Dominance::mkFrontiers(
+    const ControlFlowGraph &cfg
+) const {
+    const CFGInterpreter &ci = CFGInterpreter(kind);
+
+    // The paper defines idom(entry) = entry.
+    const auto idom = [this, &ci, &cfg](const Index x) {
+        if (x == ci.entry(cfg)) { return std::optional<Index>(x); }
+        else { return this->idom(x); }
+    };
+
+    // We are going to exclude unreachable nodes in two places:
+    // 1) they have no dominance frontiers, and
+    // 2) they are to be ignored when looking at predecessors.
+    const auto reachable = [this](const Index x) {
+        return !std::any_of(
+            unreachables.begin(),
+            unreachables.end(),
+            [x](const Node &n) { return n.id == x; }
+        );
+    };
+
+    std::vector<std::unordered_set<Index>> frontiers(
+        cfg.nodes.size(), std::unordered_set<Index>()
+    );
+
+    for (Index bi = 0; bi < cfg.nodes.size(); ++bi) {
+        if (reachable(bi)) {
+            std::vector<Index> preds = ci.inEdges(cfg.nodes[bi]);
+            // Ignore unreachable predecessors, they do not affect dominance.
+            preds.erase(
+                std::remove_if(
+                    preds.begin(),
+                    preds.end(),
+                    [idom](const Index p) { return !idom(p).has_value(); }
+                ),
+                preds.end()
+            );
+            if (preds.size() >= 2) {
+                const Index bIdom = idom(bi).value();
+                for (const Index p : preds) {
+                    Index runner = p;
+                    while (runner != bIdom) {
+                        frontiers[runner].insert(bi);
+                        // runner has an idom because it is reachable. runner
+                        // is reachable because p is reachable and then runner
+                        // comes from an idom.
+                        runner = idom(runner).value();
+                    }
+                }
+            }
+        }
+    }
+
+    return frontiers;
+}
+
+std::string Dominance::toString(void) const {
     static std::function<std::string(const Node, const unsigned int)>
     treeNode = [](const Node &n, const unsigned int indentLevel) {
         std::string s;
@@ -317,7 +378,7 @@ std::string DominatorTree::toString(void) const {
         for (const Node &cn : n.children) { s += treeNode(cn, indentLevel + 1); }
         return s;
     };
-    std::string s = treeNode(root, 0);
+    std::string s = treeNode(tree, 0);
     // Includes a trailing \n.
 
     if (unreachables.empty()) {
@@ -330,11 +391,11 @@ std::string DominatorTree::toString(void) const {
     return s;
 }
 
-std::string DominatorTree::toDotGraph(void) const {
-    return "digraph DominatorTree {\n" + dotSubtree(root) + "}";
+std::string Dominance::toDotGraph(void) const {
+    return "digraph DominatorTree {\n" + dotSubtree(tree) + "}";
 }
 
-std::string DominatorTree::Node::toString(void) const {
+std::string Dominance::Node::toString(void) const {
     std::string s = toAbbrString() + "\n";
 
     s += "children :";
@@ -344,7 +405,7 @@ std::string DominatorTree::Node::toString(void) const {
     return s;
 }
 
-std::string DominatorTree::Node::toAbbrString(void) const {
+std::string Dominance::Node::toAbbrString(void) const {
     return "[" + std::to_string(id) + " " + name + "]";
 }
 

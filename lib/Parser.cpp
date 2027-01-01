@@ -590,18 +590,23 @@ Result<Val> parseVal(const SExpr &s) {
 }
 
 /// <pval>
-Result<PVal> parsePVal(const SExpr &s) {
+Result<Val> parsePVal(const SExpr &s) {
     if (!is<Atom>(s)) {
         return notAnAtom("Global/local (var) ID or null constant.", span(s));
     }
 
     const Result<Constant> &c = parseConst(s);
     if (!is<Err>(c) && is<NullConstant>(get<Constant>(c))) {
-        return PVal(get<NullConstant>(get<Constant>(c)));
+        return TypedConstant(
+            get<NullConstant>(get<Constant>(c)),
+            PtrType(FAB_SPAN),
+            std::nullopt,
+            FAB_SPAN
+        );
     }
 
     const Result<Id> &vid = parseVarId(s);
-    if (!is<Err>(vid)) { return PVal(get<Id>(vid)); }
+    if (!is<Err>(vid)) { return get<Id>(vid); }
     else {
         return Err(
             "Expected a null constant or a local/global (var) ID. "
@@ -614,18 +619,25 @@ Result<PVal> parsePVal(const SExpr &s) {
 }
 
 /// <ival>
-Result<IVal> parseIVal(const SExpr &s) {
+Result<Val> parseIVal(const SExpr &s) {
     if (!is<Atom>(s)) {
         return notAnAtom("Global/local (var) ID or integer constant.", span(s));
     }
 
     const Result<Constant> &c = parseConst(s);
     if (!is<Err>(c) && is<IntConstant>(get<Constant>(c))) {
-        return IVal(get<IntConstant>(get<Constant>(c)));
+        // We allow untyped constants for <ival>s but we use Vals in the AST
+        // which needs typed constants.
+        return TypedConstant(
+            get<IntConstant>(get<Constant>(c)),
+            IntType(IntType::Kind::I64, FAB_SPAN),
+            std::nullopt,
+            FAB_SPAN
+        );
     }
 
     const Result<Id> &vid = parseVarId(s);
-    if (!is<Err>(vid)) { return IVal(get<Id>(vid)); }
+    if (!is<Err>(vid)) { return Val(get<Id>(vid)); }
     else {
         return Err(
             "Expected an integer constant or a local/global (var) ID. "
@@ -781,7 +793,7 @@ Result<Statement> parseCallStmt(const List &l) {
 
     ++it;
     if (it == end) { return listCutShort("call statement", "callee", sp); }
-    const Result<PVal> &callee = parsePVal(*it);
+    const Result<Val> &callee = parsePVal(*it);
     if (is<Err>(callee)) { return get<Err>(callee); }
 
     ++it;
@@ -800,7 +812,7 @@ Result<Statement> parseCallStmt(const List &l) {
     if (is<Err>(md)) { return get<Err>(md); }
 
     return Statement(
-        CallStmt(tlid, get<PVal>(callee), args, get<MaybeMetadata>(md), span(l))
+        CallStmt(tlid, get<Val>(callee), args, get<MaybeMetadata>(md), span(l))
     );
 }
 
@@ -1073,7 +1085,7 @@ Result<Statement> parseStoreStmt(const List &l) {
     if (it == end) {
         return listCutShort("store statement", "destination pointer", span(l));
     }
-    const Result<PVal> &dst = parsePVal(*it);
+    const Result<Val> &dst = parsePVal(*it);
     if (is<Err>(dst)) { return get<Err>(dst); }
 
     ++it;
@@ -1083,7 +1095,7 @@ Result<Statement> parseStoreStmt(const List &l) {
 
     return Statement(StoreStmt(
         get<Val>(val),
-        get<PVal>(dst),
+        get<Val>(dst),
         get<MaybeMetadata>(md),
         span(l)
     ));
@@ -1105,7 +1117,7 @@ Result<Statement> parseLoadStmt(const List &l) {
     if (it == end) {
         return listCutShort("load statement", "source pointer", span(l));
     }
-    const Result<PVal> &src = parsePVal(*it);
+    const Result<Val> &src = parsePVal(*it);
     if (is<Err>(src)) { return get<Err>(src); }
 
     ++it;
@@ -1114,7 +1126,7 @@ Result<Statement> parseLoadStmt(const List &l) {
     if (is<Err>(md)) { return get<Err>(md); }
 
     return Statement(LoadStmt(
-        get<TypedId>(tlid), get<PVal>(src), get<MaybeMetadata>(md), span(l)
+        get<TypedId>(tlid), get<Val>(src), get<MaybeMetadata>(md), span(l)
     ));
 }
 
@@ -1133,14 +1145,14 @@ Result<Statement> parseFieldStmt(const List &l) {
     if (it == end) {
         return listCutShort("field statement", "source pointer", sp);
     }
-    const Result<PVal> &src = parsePVal(*it);
+    const Result<Val> &src = parsePVal(*it);
     if (is<Err>(src)) { return get<Err>(src); }
 
     ++it;
     if (it == end) {
         return listCutShort("field statement", "field index", sp);
     }
-    const Result<IVal> &index = parseIVal(*it);
+    const Result<Val> &index = parseIVal(*it);
     if (is<Err>(index)) { return get<Err>(index); }
 
     ++it;
@@ -1150,8 +1162,8 @@ Result<Statement> parseFieldStmt(const List &l) {
 
     return Statement(FieldStmt(
         get<Id>(lid),
-        get<PVal>(src),
-        get<IVal>(index),
+        get<Val>(src),
+        get<Val>(index),
         get<MaybeMetadata>(md),
         span(l)
     ));
@@ -1573,7 +1585,7 @@ Result<Statement> parseVarargStmt(const List &l) {
 
     ++it;
     if (it == end) { return listCutShort("vararg statement", "index", sp); }
-    const Result<IVal> &val = parseIVal(*it);
+    const Result<Val> &val = parseIVal(*it);
     if (is<Err>(val)) { return get<Err>(val); }
 
     ++it;
@@ -1582,7 +1594,7 @@ Result<Statement> parseVarargStmt(const List &l) {
     if (is<Err>(md)) { return get<Err>(md); }
 
     return Statement(VarargStmt(
-        get<TypedId>(tlid), get<IVal>(val), get<MaybeMetadata>(md), span(l)
+        get<TypedId>(tlid), get<Val>(val), get<MaybeMetadata>(md), span(l)
     ));
 }
 
@@ -1773,9 +1785,8 @@ Result<Function> parseFunction(const SExpr &s) {
 
     ++it;
     if (it == end) { return listCutShort("function", "return type", span(s)); }
-    const Result<Type> &typer = parseType(*it);
-    if (is<Err>(typer)) { return get<Err>(typer); }
-    const Type &type = get<Type>(typer);
+    const Result<Type> &ret = parseType(*it);
+    if (is<Err>(ret)) { return get<Err>(ret); }
 
     ++it;
     if (it == end) { return listCutShort("function", "parameters", span(s)); }
@@ -1823,9 +1834,11 @@ Result<Function> parseFunction(const SExpr &s) {
         parseMaybeMdSuffix(it, end, l, "function");
     if (is<Err>(md)) { return get<Err>(md); }
 
-    return Function(
-        gid, params, vararg, type, bbs, get<MaybeMetadata>(md), span(s)
-    );
+    std::vector<Type> paramTypes;
+    for (const Param &p : params) { paramTypes.push_back(p.type); }
+    const Signature &sig = Signature(paramTypes, get<Type>(ret), vararg);
+
+    return Function(gid, params, sig, bbs, get<MaybeMetadata>(md), span(s));
 }
 
 /// <functions>

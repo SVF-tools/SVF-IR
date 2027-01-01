@@ -49,8 +49,9 @@ In `include/SVFIR`:
 * `Ast.h`. Defines all AST nodes.
 * `AstHelpers.h`. Conveniences for working with the AST.
 * `Statements.h`. Conveniences for working with statements.
-* `ControlFlowGraph.h`. Intra-procedural control flow graphs.
-* `DominatorTree.h`. Dominator and post-dominator trees.
+* `ControlFlowGraph.h`. Intra-procedural control flow graphs. Includes
+  dominance information (declared in `Dominance.h`) and natural loop
+  information (declared in `Loops.h`).
 * `UnifyReturns.h`. Combine returns in functions with `unifyReturns`.
 * `Validation.h`. Type checking and symbol table construction. Unlikely
   to be need directly.
@@ -80,3 +81,6 @@ called are deemed to have passed. The pattern is to define these tests in a
 * Serialised/binary format.
 * LLVM->SVFIR translator.
 * SVFIR->SVF translator (SVF repo).
+* Consider abstracting index-ness away from Index.
+* Redesign metadata
+* Check constants are within range, including ivals.

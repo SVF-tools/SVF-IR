@@ -11,30 +11,12 @@ namespace SVFIR {
 /// Wrapper on TypedProgram::typeProgram. See documentation there.
 Result<struct TypedProgram> typeProgram(const Program &);
 
-/// Function signature made up of types.
-struct FnSig {
-    const std::vector<Type> params;
-    const Type ret;
-    /// If it accepts a vararg parameter.
-    const bool vararg;
-
-    FnSig(const Function &fn);
-
-    /// Whether some expected return type and the types of some arguments
-    /// match this signature. Importantly, this accounts for varargs.
-    bool matches(const std::vector<Type> &args, const Type &expRet) const;
-
-    /// Exact equality of all fields.
-    bool operator==(const FnSig &) const;
-    bool operator!=(const FnSig &) const;
-};
-
 /// Types for names.
 struct SymbolTable {
     /// Variables to types.
     using TypeMap = std::unordered_map<Name, Type>;
     /// Function to signatures.
-    using SigMap = std::unordered_map<Name, FnSig>;
+    using SigMap = std::unordered_map<Name, Signature>;
     /// Function to (variables to types).
     using FnTables = std::unordered_map<Name, TypeMap>;
 
@@ -49,14 +31,6 @@ struct SymbolTable {
 };
 
 /// A valid program and type information about it.
-/// TODO: technically this type isn't actually guaranteeing anything as it can
-///       be constructed with any program and any symbol table, so it's doing
-///       more of a documentation and encapsulation thing than enforcing
-///       contracts. To do type checking in the constructor would make things
-///       more expensive and disallow us from e.g. making small changes to a
-///       symbol table after a transformation. Something to think about, maybe
-///       make the constructor private and give friend access? That's not
-///       extensible.
 struct TypedProgram {
     const Program program;
     const SymbolTable symbols;

@@ -4,9 +4,6 @@
 #include "SVFIR/Pretty.h"
 #include "SVFIR/Variant.h"
 
-#include "SVFIR/ControlFlowGraph.h"
-#include "SVFIR/DominatorTree.h"
-
 #include "test.h"
 
 using namespace SVFIR;
@@ -137,8 +134,8 @@ void dominatorTreeDotGraph(void) {
               (!join ((ret void))))))
     )";
     const Program &p = INSIST_PARSE(src);
-    const ControlFlowGraph cfg(p.functions[0].body.value());
-    const DominatorTree dt(cfg, DominatorTree::Kind::DOM);
+    const ControlFlowGraph &cfg = p.functions[0].cfg.value();
+    const Dominance &dt = cfg.dominance(Dominance::Kind::DOM);
 
     const std::string &expected =
         "digraph DominatorTree {\n"

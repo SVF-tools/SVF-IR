@@ -40,7 +40,7 @@ void testCfg1(void) {
             (!3 ((ret void))))))
     )");
 
-    const ControlFlowGraph &cfg = ControlFlowGraph(p.functions[0].body.value());
+    const ControlFlowGraph &cfg = p.functions[0].cfg.value();
     static const std::vector<Node> &ens =  {
         Node(0, "!0", {}, {1}),
         Node(1, "!1", {0, 2}, {2}),
@@ -73,7 +73,7 @@ void testCfg2(void) {
             (!5 ((br !1))))))
     )");
 
-    const ControlFlowGraph &cfg = ControlFlowGraph(p.functions[0].body.value());
+    const ControlFlowGraph &cfg = p.functions[0].cfg.value();
     static const std::vector<Node> &ens =  {
         Node(0, "!0", {}, {1}),
         Node(1, "!1", {0, 2, 5}, {2}),
@@ -99,7 +99,7 @@ void testCfg3(void) {
             (!y ((br !y))))))
     )");
 
-    const ControlFlowGraph &cfg = ControlFlowGraph(p.functions[0].body.value());
+    const ControlFlowGraph &cfg = p.functions[0].cfg.value();
     static const std::vector<Node> &ens =  {
         Node(0, "!x", {}, {1}), Node(1, "!y", {0, 1}, {1})
     };
@@ -121,7 +121,7 @@ void testCfg4(void) {
             (!z ((ret (ptr null)))))))
     )");
 
-    const ControlFlowGraph &cfg = ControlFlowGraph(p.functions[0].body.value());
+    const ControlFlowGraph &cfg = p.functions[0].cfg.value();
     static const std::vector<Node> &ens =  {
         Node(0, "!x", {}, {1, 2}),
         Node(1, "!y", {0, 1}, {1, 2}),

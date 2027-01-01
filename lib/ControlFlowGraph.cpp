@@ -6,6 +6,7 @@
 #include "SVFIR/Contracts.h"
 #include "SVFIR/ControlFlowGraph.h"
 #include "SVFIR/Index.h"
+#include "SVFIR/Loops.h"
 #include "SVFIR/Variant.h"
 
 namespace {
@@ -89,6 +90,22 @@ std::optional<Index> ControlFlowGraph::uniqueExit(void) const {
     return exit;
 }
 
+const Dominance &ControlFlowGraph::dominance(const Dominance::Kind kind) const {
+    if (kind == Dominance::Kind::DOM) {
+        if (!dom.has_value()) { dom.emplace(Dominance(*this, kind)); }
+        return dom.value();
+    } else {
+        insist(kind == Dominance::Kind::POSTDOM);
+        if (!postdom.has_value()) { postdom.emplace(Dominance(*this, kind)); }
+        return postdom.value();
+    }
+}
+
+const LoopForest &ControlFlowGraph::loops(void) const {
+    if (!loops_.has_value()) { loops_.emplace(LoopForest(*this)); }
+    return loops_.value();
+}
+
 std::string ControlFlowGraph::Node::toString(void) const {
     std::string s = toAbbrString() + "\n";
 
@@ -113,7 +130,9 @@ bool ControlFlowGraph::Node::isExitNode(void) const {
 }
 
 ControlFlowGraph::ControlFlowGraph(const FunctionBody &body)
-: nodes(build(body)) { insist(!body.empty()); }
+: nodes(build(body)), dom(std::nullopt), postdom(std::nullopt) {
+    insist(!body.empty());
+}
 
 std::string ControlFlowGraph::toString(void) const {
     std::string s;

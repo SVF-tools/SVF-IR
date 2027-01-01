@@ -10,10 +10,10 @@
 
 #include "SVFIR/Contracts.h"
 #include "SVFIR/SExprs.h"
+#include "SVFIR/ControlFlowGraph.h"
 
 namespace SVFIR {
 
-using Name = std::string;
 
 using MaybeMetadata = std::optional<struct Metadata>;
 
@@ -179,12 +179,6 @@ struct TypedConstant final {
     ) : span(span), constant(constant), type(type), md(md) { }
 };
 
-/// <pval>
-using PVal = std::variant<Id, NullConstant>;
-
-/// <ival>
-using IVal = std::variant<Id, IntConstant>;
-
 /// Version number for SVFIR.
 class Version {
     const uint16_t minor;
@@ -263,13 +257,33 @@ struct Param final {
     ) : span(span), id(id), type(type), md(md) { }
 };
 
+/// Function signature.
+struct Signature {
+    const std::vector<Type> params;
+    const Type ret;
+    /// If it accepts a vararg parameter.
+    const bool vararg;
+
+    Signature(
+        const std::vector<Type> &params, const Type &ret, const bool vararg
+    ) : params(params), ret(ret), vararg(vararg) { }
+
+    /// Whether some expected return type and the types of some arguments
+    /// match this signature. Importantly, this accounts for varargs.
+    bool matches(const std::vector<Type> &args, const Type &expRet) const;
+
+    /// Exact equality of all fields.
+    bool operator==(const Signature &) const;
+    bool operator!=(const Signature &) const;
+};
+
 using FunctionBody = std::vector<struct BasicBlock>;
+
 /// <function>
 struct Function final {
     const Id id;
     const std::vector<Param> params;
-    const bool vararg;
-    const Type type;
+    const Signature sig;
     const std::optional<FunctionBody> body;
     const MaybeMetadata md;
     const Span span;
@@ -277,36 +291,28 @@ struct Function final {
     Function(
         const Id &id,
         const std::vector<Param> &params,
-        const bool &vararg,
-        const Type &type,
+        const Signature &sig,
         const std::optional<FunctionBody> &body,
         const MaybeMetadata &md,
         const Span &span
-    ) :
-        span(span),
-        id(id),
-        params(params),
-        vararg(vararg),
-        type(type),
-        body(body),
-        md(md)
-    { }
+    );
 
-    Function(const Function &fn, const FunctionBody &body)
-    :
-        span(fn.span),
-        id(fn.id),
-        params(fn.params),
-        vararg(fn.vararg),
-        type(fn.type),
-        body(body),
-        md(fn.md)
-    { }
+    /// Rebuild fn with a new body.
+    Function(const Function &fn, const FunctionBody &body);
 
+    /// True when this function does not have a body.
     bool isOpaque(void) const;
 
-    /// Param -> Type on params.
-    std::vector<Type> paramTypes(void) const;
+    /// A function has a control flow graph only when it is 1) not opaque,
+    /// and 2) fulfils ControlFlowGraph's requirements.
+    /// (2): The function body must have no duplicate basic blocks, not refer
+    /// to any undeclared basic blocks, and have terminating statements, and
+    /// only have terminating statements, as the final instruction in a basic
+    /// block.
+    const std::optional<ControlFlowGraph> cfg;
+
+private:
+    static std::optional<ControlFlowGraph> mkCfg(const FunctionBody &body);
 };
 
 /// <program>
@@ -360,18 +366,21 @@ struct PhiStmt final {
 /// <control-inst> (2)/call
 struct CallStmt final {
     const std::optional<TypedId> tid;
-    const PVal callee;
+    // If not an Id, guaranteed to be a NullConstant (fabricated type).
+    const Val callee;
     const std::vector<Val> args;
     const MaybeMetadata md;
     const Span span;
 
     CallStmt(
         const std::optional<TypedId> &tid,
-        const PVal &callee,
+        const Val &callee,
         const std::vector<Val> &args,
         const MaybeMetadata &md,
         const Span &span
-    ) : span(span), tid(tid), callee(callee), args(args), md(md) { }
+    ) : span(span), tid(tid), callee(callee), args(args), md(md) {
+        insist(is<Id>(callee) || is<PtrType>(get<TypedConstant>(callee).type));
+    }
 };
 
 /// <control-inst> (3)/jump
@@ -441,48 +450,59 @@ struct AllocStmt final {
 /// <mem-inst> (2)
 struct StoreStmt final {
     const Val val;
-    const PVal dst;
+    // If not an Id, guaranteed to be a NullConstant (fabricated type).
+    const Val dst;
     const MaybeMetadata md;
     const Span span;
 
     StoreStmt(
         const Val &val,
-        const PVal &dst,
+        const Val &dst,
         const MaybeMetadata &md,
         const Span &span
-    ) : span(span), val(val), dst(dst), md(md) { }
+    ) : span(span), val(val), dst(dst), md(md) {
+        insist(is<Id>(dst) || is<PtrType>(get<TypedConstant>(dst).type));
+    }
 };
 
 /// <mem-inst> (3)
 struct LoadStmt final {
     const TypedId tid;
-    const PVal src;
+    // If not an Id, guaranteed to be a NullConstant (fabricated type).
+    const Val src;
     const MaybeMetadata md;
     const Span span;
 
     LoadStmt(
         const TypedId &tid,
-        const PVal &src,
+        const Val &src,
         const MaybeMetadata &md,
         const Span &span
-    ) : span(span), tid(tid), src(src), md(md) { }
+    ) : span(span), tid(tid), src(src), md(md) {
+        insist(is<Id>(src) || is<PtrType>(get<TypedConstant>(src).type));
+    }
 };
 
 /// <mem-inst> (4)
 struct FieldStmt final {
     const Id id;
-    const PVal src;
-    const IVal index;
+    // If not an Id, guaranteed to be a NullConstant (fabricated type).
+    const Val src;
+    // If not an Id, guaranteed to be a IntConstant (fabricated I64 type).
+    const Val index;
     const MaybeMetadata md;
     const Span span;
 
     FieldStmt(
         const Id &id,
-        const PVal &src,
-        const IVal &index,
+        const Val &src,
+        const Val &index,
         const MaybeMetadata &md,
         const Span &span
-    ) : span(span), id(id), src(src), index(index), md(md) { }
+    ) : span(span), id(id), src(src), index(index), md(md) {
+        insist(is<Id>(index) || is<IntType>(get<TypedConstant>(index).type));
+        insist(is<Id>(src) || is<PtrType>(get<TypedConstant>(src).type));
+    }
 };
 
 /// <conversion-stmt> (1)
@@ -578,17 +598,20 @@ struct UnaryOpStmt final {
 /// <misc-inst> (1)
 struct VarargStmt final {
     const TypedId tid;
-    const IVal index;
+    // If not an Id, guaranteed to be a IntConstant (fabricated I64 type).
+    const Val index;
     const MaybeMetadata md;
     const Span span;
 
     VarargStmt(
         const TypedId &tid,
-        const IVal &index,
+        const Val &index,
         const MaybeMetadata &md,
         const Span &span
     )
-    : span(span), tid(tid), index(index), md(md) { }
+    : span(span), tid(tid), index(index), md(md) {
+        insist(is<Id>(index) || is<IntType>(get<TypedConstant>(index).type));
+    }
 };
 
 /// <misc-inst> (2)
@@ -647,7 +670,7 @@ using AnyNode = std::variant<
     PhiStmt, CallStmt, BrStmt, BrifStmt, RetStmt, AllocStmt, StoreStmt,
     LoadStmt, FieldStmt, BitCastStmt, ConvertStmt,
     BinaryOpStmt, UnaryOpStmt, BlackholeStmt, BasicBlock,
-    Type, Constant, Val, PVal, IVal, Statement
+    Type, Constant, Val, Statement
 >;
 
 }  // namespace SVFIR

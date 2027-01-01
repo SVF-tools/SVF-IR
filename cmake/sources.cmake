@@ -3,11 +3,12 @@ set(SVFIR_HEADERS
   include/SVFIR/Ast.h
   include/SVFIR/AstHelpers.h
   include/SVFIR/ControlFlowGraph.h
-  include/SVFIR/DominatorTree.h
+  include/SVFIR/Dominance.h
   include/SVFIR/Err.h
   include/SVFIR/Index.h
   include/SVFIR/InputStream.h
   include/SVFIR/Linker.h
+  include/SVFIR/Loops.h
   include/SVFIR/Pretty.h
   include/SVFIR/SExprs.h
   include/SVFIR/Span.h
@@ -21,10 +22,11 @@ set(SVFIR_HEADERS
 set(SVFIR_SOURCES
   lib/Ast.cpp
   lib/ControlFlowGraph.cpp
-  lib/DominatorTree.cpp
+  lib/Dominance.cpp
   lib/Err.cpp
   lib/InputStream.cpp
   lib/Linker.cpp
+  lib/Loops.cpp
   lib/Parser.cpp
   lib/Pretty.cpp
   lib/SExprs.cpp

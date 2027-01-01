@@ -118,14 +118,14 @@ public:
         curFn.emplace(f.id.name);
 
         std::string params = opVec(f.params, " ");
-        if (f.vararg) {
+        if (f.sig.vararg) {
             if (!f.params.empty()) { params += " "; }
             params += "...";
         }
 
         const std::string &fnstr = par(
             operator()(f.id) + " " +
-            operator()(f.type) + " " +
+            operator()(f.sig.ret) + " " +
             par(params) + " " +
             (f.body.has_value() ?
                 par("\n" + indent(opVec(f.body.value(), "\n"))) :
@@ -180,7 +180,7 @@ public:
         return par(
             "call " +
             ret + " " +
-            operator()(c.callee) + " " +
+            untypedConstantValOp(c.callee) + " " +
             par(args) +
             maybeOpMd(" ", c.md)
         );
@@ -221,7 +221,7 @@ public:
         return par(
             "store " +
             operator()(s.val) + " " +
-            operator()(s.dst) +
+            untypedConstantValOp(s.dst) +
             maybeOpMd(" ", s.md)
         );
     }
@@ -230,7 +230,7 @@ public:
         return par(
             "load " +
             operator()(l.tid) + " " +
-            operator()(l.src) +
+            untypedConstantValOp(l.src) +
             maybeOpMd(" ", l.md)
         );
     }
@@ -239,8 +239,8 @@ public:
         return par(
             "field " +
             operator()(i.id) + " " +
-            operator()(i.src) + " " +
-            operator()(i.index) +
+            untypedConstantValOp(i.src) + " " +
+            untypedConstantValOp(i.index) +
             maybeOpMd(" ", i.md)
         );
     }
@@ -338,7 +338,7 @@ public:
         return par(
             "vararg " +
             operator()(v.tid) + " " +
-            operator()(v.index) +
+            untypedConstantValOp(v.index) +
             maybeOpMd(" ", v.md)
         );
     }
@@ -389,6 +389,15 @@ private:
     /// prefix (usually a space), otherwise returns an empty string.
     std::string maybeOpMd(const std::string &prefix, const MaybeMetadata md) {
         return md.has_value() ? prefix + operator()(md.value()) : "";
+    }
+
+    /// If v is a (typed) constant, strip the type away. This is intended to
+    /// make pretty-fying the likes of <ival> and <pval> easier.
+    std::string untypedConstantValOp(const Val &v) {
+        if (is<TypedConstant>(v)) {
+            return operator()(get<TypedConstant>(v).constant);
+        } else { return operator()(v); }
+        unreachable();
     }
 
     /// Wraps a string in parentheses.

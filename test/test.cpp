@@ -7,6 +7,7 @@
 #include "cfg.cpp"
 #include "dominance.cpp"
 #include "linker.cpp"
+#include "loops.cpp"
 #include "validation.cpp"
 #include "svfir.cpp"
 #include "unify-returns.cpp"
@@ -81,6 +82,7 @@ int main(void) {
             testDominance2,
             testDominance3,
             testDominance4,
+            testDominance5,
             testPostDominance1,
             testPostDominance2,
             testPostDominance3
@@ -95,6 +97,19 @@ int main(void) {
             testUnifyReturns2,
             testUnifyReturns3,
             testUnifyReturns4
+        }
+    );
+
+    // loops.cpp ///////////////////////////////////////////////////////////////
+    success &= runTests(
+        "Loops",
+        {
+            testLoops1,
+            testLoops2,
+            testLoops3,
+            testLoops4,
+            testLoops5,
+            testLoops6
         }
     );
 

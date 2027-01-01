@@ -10,7 +10,6 @@
 #include "SVFIR/AstHelpers.h"
 #include "SVFIR/Contracts.h"
 #include "SVFIR/ControlFlowGraph.h"
-#include "SVFIR/DominatorTree.h"
 #include "SVFIR/Err.h"
 #include "SVFIR/Index.h"
 #include "SVFIR/Pretty.h"
@@ -81,10 +80,12 @@ std::optional<Err> _checkDuplicateLocalDecs(const Function &fn) {
 }
 
 // checkPhiStmtArgs ////////////////////////////////////////////////////////////
-std::optional<Err> _checkPhiStmtArgs(const FunctionBody &bbs) {
-    const ControlFlowGraph &cfg = ControlFlowGraph(bbs);
-    for (Index i = 0; i < bbs.size(); ++i) {
-        const BasicBlock &bb = bbs[i];
+std::optional<Err> _checkPhiStmtArgs(
+    const ControlFlowGraph &cfg,
+    const FunctionBody &body
+) {
+    for (Index i = 0; i < body.size(); ++i) {
+        const BasicBlock &bb = body[i];
         for (const Statement &s : bb.stmts) {
             if (is<PhiStmt>(s)) {
                 const PhiStmt &phi = get<PhiStmt>(s);
@@ -99,7 +100,7 @@ std::optional<Err> _checkPhiStmtArgs(const FunctionBody &bbs) {
                 // predecessors but good errors would be hard.
                 std::unordered_set<Name> preds;
                 for (const Index pi : cfg.nodes[i].inEdges) {
-                    preds.insert(bbs[pi].id.name);
+                    preds.insert(body[pi].id.name);
                 }
 
                 std::unordered_set<Name> seen;
@@ -153,7 +154,7 @@ struct StmtLoc final {
     StmtLoc(const Index block, const Index stmt) : block(block), stmt(stmt) { }
 
     /// Does sl occur, strictly, after this location?
-    bool after(const DominatorTree &dt, const StmtLoc &sl) const {
+    bool after(const Dominance &dt, const StmtLoc &sl) const {
         if (this->block == sl.block) { return this->stmt > sl.stmt; }
         else { return dt.dominates(sl.block, this->block); }
         unreachable();
@@ -177,66 +178,74 @@ std::unordered_map<Name, StmtLoc> _localDefSites(const FunctionBody &bbs) {
     return defs;
 }
 
-std::optional<Err> _checkLocalDefBeforeUse(
-    const FunctionBody &bbs,
-    const std::unordered_set<Name> &params
-) {
-    const std::unordered_map<Name, StmtLoc> &defs = _localDefSites(bbs);
-    const ControlFlowGraph &cfg = ControlFlowGraph(bbs);
-    const DominatorTree &dt = DominatorTree(cfg, DominatorTree::Kind::DOM);
+std::optional<Err> _checkLocalDefBeforeUse(const Function &fn) {
+    if (!fn.isOpaque()) {
+        std::unordered_set<Name> params;
+        for (const Param &param : fn.params) { params.insert(param.id.name); }
+        const std::vector<BasicBlock> &bbs = fn.body.value();
 
-    for (Index bbi = 0; bbi < bbs.size(); ++bbi) {
-        const BasicBlock &bb = bbs[bbi];
-        for (Index si = 0; si < bb.stmts.size(); ++si) {
-            const Statement &s = bb.stmts[si];
-            const StmtLoc &sl = StmtLoc(bbi, si);
-            const std::vector<Id> &uses = usedVars(s);
+        const std::unordered_map<Name, StmtLoc> &defs = _localDefSites(bbs);
+        const ControlFlowGraph &cfg = fn.cfg.value();
+        const Dominance &dt = cfg.dominance(Dominance::Kind::DOM);
 
-            if (!is<PhiStmt>(s)) {
-                for (const Id &u : uses) {
-                    if (
-                        u.isLocal() &&
-                        params.find(u.name) == params.cend() &&
-                        (
-                            defs.find(u.name) == defs.cend() ||
-                            !sl.after(dt, defs.at(u.name))
-                        )
-                    ) {
-                        return Err(
-                            "Local variable '" + u.name + "' used "
-                            "before definition in '" + pretty(s) + "'.",
-                            span(u)
-                        );
+        for (Index bbi = 0; bbi < bbs.size(); ++bbi) {
+            const BasicBlock &bb = bbs[bbi];
+            for (Index si = 0; si < bb.stmts.size(); ++si) {
+                const Statement &s = bb.stmts[si];
+                const StmtLoc &sl = StmtLoc(bbi, si);
+                const std::vector<Id> &uses = usedVars(s);
+
+                if (!is<PhiStmt>(s)) {
+                    for (const Id &u : uses) {
+                        if (
+                            u.isLocal() &&
+                            params.find(u.name) == params.cend() &&
+                            (
+                                defs.find(u.name) == defs.cend() ||
+                                !sl.after(dt, defs.at(u.name))
+                            )
+                        ) {
+                            return Err(
+                                "Local variable '" + u.name + "' used "
+                                "before definition in '" + pretty(s) + "'.",
+                                span(u)
+                            );
+                        }
                     }
-                }
-            } else {
-                insist(is<PhiStmt>(s));
-                const PhiStmt &phi = get<PhiStmt>(s);
+                } else {
+                    insist(is<PhiStmt>(s));
+                    const PhiStmt &phi = get<PhiStmt>(s);
 
-                // There is one argument for each predecessor
-                // (checkPhiStmtArgs). We need their indexes to check dominance.
-                std::unordered_map<Name, Index> preds;
-                for (const Index pred : cfg.nodes[bbi].inEdges) {
-                    preds[cfg.nodes[pred].name] = pred;
-                }
+                    // There is one argument for each predecessor
+                    // (checkPhiStmtArgs). We need their indexes to check
+                    // dominance.
+                    std::unordered_map<Name, Index> preds;
+                    for (const Index pred : cfg.nodes[bbi].inEdges) {
+                        preds[cfg.nodes[pred].name] = pred;
+                    }
 
-                for (const PhiStmt::Arg &arg : phi.args) {
-                    if (is<Id>(arg.val) && get<Id>(arg.val).isLocal()) {
-                        const Id &var = get<Id>(arg.val);
-                        const Index pi = preds.at(arg.pred.name);
-                        // The use is in this block, not pred, so we check that
-                        // we are either defined *in* pred or some dominator of
-                        // pred. If it's a parameter of course, no problem.
-                        if (params.find(var.name) == params.cend()) {
-                            const StmtLoc &dl = defs.at(var.name);
-                            if (pi != dl.block && !dt.dominates(dl.block ,pi)) {
-                                return Err(
-                                    "Local variable '" + var.name + "' in phi "
-                                    "argument was not defined in or strictly "
-                                    "before predecessor '" + arg.pred.name +
-                                    "'.",
-                                    arg.span
-                                );
+                    for (const PhiStmt::Arg &arg : phi.args) {
+                        if (is<Id>(arg.val) && get<Id>(arg.val).isLocal()) {
+                            const Id &var = get<Id>(arg.val);
+                            const Index pi = preds.at(arg.pred.name);
+                            // The use is in this block, not pred, so we check
+                            // that we are either defined *in* pred or some
+                            // dominator of pred. If it's a parameter of course,
+                            // no problem.
+                            if (params.find(var.name) == params.cend()) {
+                                const StmtLoc &dl = defs.at(var.name);
+                                if (
+                                    pi != dl.block &&
+                                    !dt.dominates(dl.block ,pi)
+                                ) {
+                                    return Err(
+                                        "Local variable '" + var.name + "' in "
+                                        "phi argument was not defined in or "
+                                        "strictly before predecessor '" +
+                                        arg.pred.name + "'.",
+                                        arg.span
+                                    );
+                                }
                             }
                         }
                     }
@@ -266,55 +275,65 @@ std::optional<Err> checkDuplicateVars(const Program &p) {
     return std::nullopt;
 }
 
+std::optional<Err> checkDuplicateBlocks_(const FunctionBody &body) {
+    std::unordered_set<Name> names;
+    for (const BasicBlock &bb : body) {
+        const Name &name = bb.id.name;
+        if (names.count(name)) {
+            return Err(
+                "Block '" + name + "' previously declared.",
+                span(bb.id)
+            );
+        } else { names.insert(name); }
+    }
+    return std::nullopt;
+}
+
 std::optional<Err> checkDuplicateBlocks(const Program &p) {
     for (const Function &fn : p.functions) {
-        if (fn.body.has_value()) {
-            std::unordered_set<Name> names;
-            for (const BasicBlock &bb : fn.body.value()) {
-                const Name &name = bb.id.name;
-                if (names.find(name) != names.cend()) {
+        if (!fn.isOpaque()) {
+            const std::optional<Err> &e =
+                checkDuplicateBlocks_(fn.body.value());
+            if (e.has_value()) { return e; }
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<Err> checkTerminatingStmts_(const FunctionBody &body) {
+    for (const BasicBlock &bb : body) {
+        for (auto it = bb.stmts.cbegin(); it != bb.stmts.cend(); ++it) {
+            if (it + 1 != bb.stmts.cend()) {
+                // Not at the end? Must not terminate.
+                if (isTerminatingStmt(*it)) {
                     return Err(
-                        "Block '" + name + "' previously declared.",
-                        span(bb.id)
+                        "Terminating statement '" + pretty(*it) + "' not final "
+                        "statement of basic block '" + bb.id.name + "'.",
+                        span(*it)
                     );
-                } else { names.insert(name); }
+                }
+            } else {
+                // At the end? Must terminate.
+                if (!isTerminatingStmt(*it)) {
+                    return Err(
+                        "Non-terminating statement '" + pretty(*it) +
+                        "' cannot be final statement of basic block '" +
+                        bb.id.name + "'.",
+                        span(*it)
+                    );
+                }
             }
         }
     }
-
     return std::nullopt;
 }
 
 std::optional<Err> checkTerminatingStmts(const Program &p) {
     for (const Function &fn : p.functions) {
         if (fn.body.has_value()) {
-            for (const BasicBlock &bb : fn.body.value()) {
-                for (auto it = bb.stmts.cbegin(); it != bb.stmts.cend(); ++it) {
-                    if (it + 1 != bb.stmts.cend()) {
-                        // Not at the end? Must not terminate.
-                        if (isTerminatingStmt(*it)) {
-                            return Err(
-                                "Terminating statement '" +
-                                pretty(*it) +
-                                "' not final statement of basic block '" +
-                                bb.id.name + "'.",
-                                span(*it)
-                            );
-                        }
-                    } else {
-                        // At the end? Must terminate.
-                        if (!isTerminatingStmt(*it)) {
-                            return Err(
-                                "Non-terminating statement '" +
-                                pretty(*it) +
-                                "' cannot be final statement of basic block '" +
-                                bb.id.name + "'.",
-                                span(*it)
-                            );
-                        }
-                    }
-                }
-            }
+            const std::optional<Err> &e =
+                checkTerminatingStmts_(fn.body.value());
+            if (e.has_value()) { return e; }
         }
     }
 
@@ -347,7 +366,7 @@ std::optional<Err> checkEntryPredecessors(const Program &p) {
 
 std::optional<Err> checkVarargStmts(const Program &p) {
     for (const Function &fn : p.functions) {
-        if (!fn.vararg && fn.body.has_value()) {
+        if (!fn.sig.vararg && fn.body.has_value()) {
             for (const BasicBlock &bb : fn.body.value()) {
                 for (const Statement &s : bb.stmts) {
                     if (is<VarargStmt>(s)) {
@@ -368,36 +387,42 @@ std::optional<Err> checkVarargStmts(const Program &p) {
     return std::nullopt;
 }
 
-std::optional<Err> checkUndeclaredBlocks(const Program &p) {
-    for (const Function &fn : p.functions) {
-        if (fn.body.has_value()) {
-            std::unordered_set<Name> blocks;
-            for (const BasicBlock &bb : fn.body.value()) {
-                blocks.insert(bb.id.name);
-            }
+std::optional<Err> checkUndeclaredBlocks_(const FunctionBody &body) {
+    std::unordered_set<Name> blocks;
+    for (const BasicBlock &bb : body) { blocks.insert(bb.id.name); }
 
-            for (const BasicBlock &bb : fn.body.value()) {
-                for (const Statement &s : bb.stmts) {
-                    for (const Id &blk : usedBlocks(s)) {
-                        if (blocks.find(blk.name) == blocks.cend()) {
-                            return Err(
-                                "Block '" + blk.name + "' undeclared.",
-                                span(blk)
-                            );
-                        }
-                    }
+    for (const BasicBlock &bb : body) {
+        for (const Statement &s : bb.stmts) {
+            for (const Id &blk : usedBlocks(s)) {
+                if (blocks.find(blk.name) == blocks.cend()) {
+                    return Err(
+                        "Block '" + blk.name + "' undeclared.",
+                        span(blk)
+                    );
                 }
             }
         }
     }
+    return std::nullopt;
+}
 
+std::optional<Err> checkUndeclaredBlocks(const Program &p) {
+    for (const Function &fn : p.functions) {
+        if (fn.body.has_value()) {
+            const std::optional<Err> &e =
+                checkUndeclaredBlocks_(fn.body.value());
+            if (e.has_value()) { return e; }
+        }
+    }
     return std::nullopt;
 }
 
 std::optional<Err> checkPhiStmtArgs(const Program &p) {
     for (const Function &fn : p.functions) {
-        if (!fn.isOpaque()) {
-            const std::optional<Err> &pe = _checkPhiStmtArgs(fn.body.value());
+        if (fn.body.has_value()) {
+            const std::optional<Err> &pe =
+                // CFG okay because of pass dependencies.
+                _checkPhiStmtArgs(fn.cfg.value(), fn.body.value());
             if (pe.has_value()) { return pe.value(); }
         }
     }
@@ -424,16 +449,8 @@ std::optional<Err> checkLocalDefBeforeUse(const Program &p) {
     }
 
     for (const Function &fn : p.functions) {
-        if (!fn.isOpaque()) {
-            std::unordered_set<Name> params;
-            for (const Param &param : fn.params) {
-                params.insert(param.id.name);
-            }
-
-            const std::optional<Err> &e =
-                _checkLocalDefBeforeUse(fn.body.value(), params);
-            if (e.has_value()) { return e.value(); }
-        }
+        const std::optional<Err> &e = _checkLocalDefBeforeUse(fn);
+        if (e.has_value()) { return e.value(); }
     }
 
     return std::nullopt;

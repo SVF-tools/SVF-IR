@@ -2,32 +2,41 @@
 #define DOMINATOR_H
 
 #include <string>
+#include <unordered_set>
 #include <vector>
 
-#include "SVFIR/Ast.h"
 #include "SVFIR/Index.h"
-#include "SVFIR/ControlFlowGraph.h"
 
 namespace SVFIR {
 
-/// Dominator tree, beginning at root, constructed from a CFG. In this tree,
-/// a parent node is the immediate dominator of any children nodes. Being a
-/// tree, thus, the root/entry dominates all other nodes in the tree
+// Cyclic-dependency with Ast.h, thus duplicated here. The compiler will
+// complain if they come out of sync, so it's okay, whatever.
+using Name = std::string;
+
+struct ControlFlowGraph;
+
+/// Dominator tree and dominance frontiers.
+///
+/// In the tree, a parent node is the immediate dominator of any children nodes.
+/// Being a tree, thus, the root/entry dominates all other nodes in the tree
 /// transitively. The root has no dominator. Nodes not reachable in the CFG
 /// are not represented in the tree and are thus not deemed dominated by the
-/// root (or by any node, including other unreachable nodes that may jump to
-/// such nodes). Such nodes are saved in a separate field for reference.
+/// root (or by any node including those which can reach it) and do not
+/// dominate any other node. Such nodes are saved in a separate field for
+/// reference. Their frontiers are empty.
 ///
-/// This class can represent post-dominator trees too and the constructor
+/// This class can represent post-domination too and the constructor
 /// takes a switch on that. In that case the provided CFG must have a unique
 /// exit (see unifyReturns). Everything about the previous paragraph holds
 /// true for the post-dominator tree except:
 /// 1) replace the term 'dominate' with 'post-dominate', and
 /// 2) the root/entry is the unique exit of the CFG the tree is built from.
 ///
-/// TODO: we may want to reconsider the representation to be a vector of nodes
-/// (like the CFG) to allow for backlinks.
-class DominatorTree {
+/// TODO: we may want to reconsider the representation of the tree to be a
+/// vector of nodes (like the CFG) to allow for backlinks.
+class Dominance {
+    friend struct ControlFlowGraph;
+
 public:
     enum class Kind { DOM, POSTDOM };
 
@@ -74,13 +83,14 @@ public:
 
 private:
     /// Maps a basic block node to its immediate dominator or NO_INDEX if
-    /// it does not have one.
+    /// it does not have one. Private because of the NO_INDEX thing, better
+    /// to force going through idom().
     const std::vector<Index> idoms;
 
 public:
-    /// The root node, which corresponds to the entry of the CFG it was
-    /// constructed from.
-    const Node root;
+    /// The root node of the tree, which corresponds to the entry of the CFG
+    /// it was constructed from.
+    const Node tree;
 
     /// Nodes which are not reachable in the CFG this tree was constructed
     /// from (and are thus not dominated by root so are not part of the tree).
@@ -97,10 +107,10 @@ private:
     const Tour tour;
 
 public:
-    /// The control flow graph must be non-empty, i.e., must have an entry node.
-    /// (Any CFG constructed from a valid function body fulfils this.)
-    DominatorTree(const ControlFlowGraph &, const Kind kind);
+    /// Map of each node to its dominance frontier.
+    const std::vector<std::unordered_set<Index>> frontiers;
 
+public:
     /// Whether x dominates y, appropriate to kind.
     bool dominates(const Index x, const Index y) const;
 
@@ -116,8 +126,18 @@ public:
     std::string toDotGraph(void) const;
 
 private:
-    /// Performs and returns a Tour over root. Uses root and unreachables only.
+    /// The control flow graph must be non-empty, i.e., must have an entry node.
+    /// (Any CFG constructed from a valid function body fulfils this.)
+    Dominance(const ControlFlowGraph &, const Kind kind);
+
+    /// Performs and returns a Tour over tree. Uses tree and unreachables only.
     Tour mkTour(void) const;
+
+    /// For initialisation. Returns dominance frontiers for all nodes. Uses all
+    /// fields except frontiers.
+    std::vector<std::unordered_set<Index>> mkFrontiers(
+        const ControlFlowGraph &
+    ) const;
 };
 
 }  // namespace SVFIR
