@@ -236,6 +236,21 @@ unsigned int countNodes(const Dominance::Node &root) {
     return sum;
 }
 
+/// DOT statements for n and all nodes below it: one line declaring each
+/// node and one line for each edge from a node to its child.
+std::string dotSubtree(const Node &n) {
+    std::string s =
+        "    " + std::to_string(n.id)
+        + " [label=\"" + n.toAbbrString() + "\"];\n";
+    for (const Node &child : n.children) {
+        s += "    " + std::to_string(n.id);
+        s += " -> " + std::to_string(child.id) + ";\n";
+        s += dotSubtree(child);
+    }
+
+    return s;
+}
+
 }  // Anonymous namespace
 
 namespace SVFIR {
@@ -374,6 +389,10 @@ std::string Dominance::toString(void) const {
     }
 
     return s;
+}
+
+std::string Dominance::toDotGraph(void) const {
+    return "digraph DominatorTree {\n" + dotSubtree(tree) + "}";
 }
 
 std::string Dominance::Node::toString(void) const {

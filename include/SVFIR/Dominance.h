@@ -120,6 +120,11 @@ public:
 
     std::string toString(void) const;
 
+    /// The tree as a graph in the DOT language. Each node is labelled with its
+    /// toAbbrString and has an edge to each of its children. Unreachable
+    /// nodes are not included.
+    std::string toDotGraph(void) const;
+
 private:
     /// The control flow graph must be non-empty, i.e., must have an entry node.
     /// (Any CFG constructed from a valid function body fulfils this.)

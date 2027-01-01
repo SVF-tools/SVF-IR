@@ -122,3 +122,30 @@ void roundtrip(void) {
     TEST(pretty(get<Program>(res3)) == program3);
 }
 
+void dominatorTreeDotGraph(void) {
+    const std::string &src = R"(
+        (preamble (version 0.0) (source test))
+        (variables)
+        (functions
+          (@foo void ((ptr %x)) (
+              (!entry ((brif (i8 1) !then !else)))
+              (!then ((br !join)))
+              (!else ((br !join)))
+              (!join ((ret void))))))
+    )";
+    const Program &p = INSIST_PARSE(src);
+    const ControlFlowGraph &cfg = p.functions[0].cfg.value();
+    const Dominance &dt = cfg.dominance(Dominance::Kind::DOM);
+
+    const std::string &expected =
+        "digraph DominatorTree {\n"
+        "    0 [label=\"[0 !entry]\"];\n"
+        "    0 -> 1;\n"
+        "    1 [label=\"[1 !then]\"];\n"
+        "    0 -> 2;\n"
+        "    2 [label=\"[2 !else]\"];\n"
+        "    0 -> 3;\n"
+        "    3 [label=\"[3 !join]\"];\n"
+        "}";
+    TEST(dt.toDotGraph() == expected);
+}

@@ -50,6 +50,7 @@ int main(void) {
 
     // svfir.cpp ///////////////////////////////////////////////////////////////
     success &= runTests("roundtrip", {roundtrip});
+    success &= runTests("DOT graph", {dominatorTreeDotGraph});
 
     // linker.cpp //////////////////////////////////////////////////////////////
     success &= runTests("Linker", {testLinkErrs, testLinker});
